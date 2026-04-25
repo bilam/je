@@ -113,7 +113,7 @@ case "$jplatform/$j64x" in
   USE_OPENMP=0
   LDTHREAD=" -pthread "
   NO_SHA_ASM=1
-  USE_PYXES=0
+  # USE_PYXES=0
   ;;
 esac
 case "$j64x" in
@@ -286,6 +286,15 @@ fi
 USE_BOXEDSPARSE="${USE_BOXEDSPARSE:=0}"
 if [ $USE_BOXEDSPARSE -eq 1 ]; then
  common="$common -DBOXEDSPARSE"
+fi
+
+NORMAHN="${NORMAHN:=0}"
+common="$common -DNORMAHN=${NORMAHN}"
+
+if [ $NORMAHN -eq 0 ]; then
+ case "$jplatform/$j64x" in
+  */j32) USE_PYXES=0 ;;
+ esac
 fi
 
 if [ $USE_PYXES -eq 1 ]; then
@@ -923,7 +932,7 @@ case "$jplatform/$j64x" in
  wasm/j32*) # webassembly
   TARGET_a=libj.a
   # 948KB stack on v8
-  CFLAGS="$common -m32 -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch "
+  CFLAGS="$common -mbulk-memory -matomics -m32 -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch "
   # these flags do not work on iOS
   # -msse2 -msimd128
   # EMSCRIPTEN_KEEPALIVE instead of -s LINKABLE=1 -s EXPORT_ALL=1

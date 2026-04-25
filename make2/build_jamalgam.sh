@@ -133,7 +133,7 @@ case "$jplatform/$j64x" in
   USE_OPENMP=0
   LDTHREAD=" -pthread "
   NO_SHA_ASM=1
-  USE_PYXES=0
+  # USE_PYXES=0
   ;;
 esac
 case "$j64x" in
@@ -308,6 +308,15 @@ fi
 USE_BOXEDSPARSE="${USE_BOXEDSPARSE:=0}"
 if [ $USE_BOXEDSPARSE -eq 1 ]; then
  common="$common -DBOXEDSPARSE"
+fi
+
+NORMAHN="${NORMAHN:=0}"
+common="$common -DNORMAHN=${NORMAHN}"
+
+if [ $NORMAHN -eq 0 ]; then
+ case "$jplatform/$j64x" in
+  */j32) USE_PYXES=0 ;;
+ esac
 fi
 
 if [ $USE_PYXES -eq 1 ]; then
@@ -787,7 +796,7 @@ case "$jplatform/$j64x" in
  darwin/j64avx512*) # darwin intel 64bit
   TARGET=jamalgam
   CFLAGS="$common $macmin -DC_AVX2=1 -DC_AVX512=1 "
-  LDFLAGS=" -ldl $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
+  LDFLAGS=" -lm -ldl $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
   CFLAGS_SIMD=" -march=skylake-avx512 -mtune=skylake-avx512 -msse4.1 -msse4.2 -mavx2 -mfma -mbmi -mbmi2 -mlzcnt -mmovbe -mpopcnt -mno-vzeroupper "
   OBJS_FMA=" blis/gemm_int-fma.o "
   OBJS_AESNI=" aes-ni.o "
@@ -801,7 +810,7 @@ case "$jplatform/$j64x" in
  darwin/j64avx2*) # darwin intel 64bit
   TARGET=jamalgam
   CFLAGS="$common $macmin -DC_AVX2=1 "
-  LDFLAGS=" -ldl $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
+  LDFLAGS=" -lm -ldl $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
   CFLAGS_SIMD=" -march=skylake -mtune=skylake -msse4.1 -msse4.2 -mavx2 -mfma -mbmi -mbmi2 -mlzcnt -mmovbe -mpopcnt -mno-vzeroupper "
   OBJS_FMA=" blis/gemm_int-fma.o "
   OBJS_AESNI=" aes-ni.o "
@@ -843,7 +852,7 @@ case "$jplatform/$j64x" in
  darwin/j64*) # darwin intel 64bit nonavx
   TARGET=jamalgam
   CFLAGS="$common $macmin -msse3 "
-  LDFLAGS=" -ldl $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
+  LDFLAGS=" -lm -ldl $LDTHREAD $LDOPENMP $macmin -framework Accelerate "
   OBJS_AESNI=" aes-ni.o "
   SRC_ASM="${SRC_ASM_MAC}"
   GASM_FLAGS="$macmin"
@@ -1008,13 +1017,14 @@ case "$jplatform/$j64x" in
  wasm/j32*) # webassembly
   TARGET=jamalgam.js
   # 948KB stack on v8
-  CFLAGS="$common -m32 -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch -D TESTS "
+  CFLAGS="$common -mbulk-memory -matomics -m32 -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch -D TESTS "
   # these flags do not work on iOS
   # -msse2 -msimd128
   # EMSCRIPTEN_KEEPALIVE instead of -s LINKABLE=1 -s EXPORT_ALL=1
-  LDFLAGS=" -L../mpir/linux/wasm32 -lgmp \
+  LDFLAGS=" $LDTHREAD -L../mpir/linux/wasm32 -lgmp \
  -s WASM=1 -s ASSERTIONS=1 -s INITIAL_MEMORY=220MB -s TOTAL_MEMORY=600MB -s ALLOW_MEMORY_GROWTH=1 -s STACK_SIZE=984KB \
  -s BINARYEN_EXTRA_PASSES="--pass-arg=max-func-params@80" -s EMULATE_FUNCTION_POINTER_CASTS=1 -s EXIT_RUNTIME=1 \
+ -s PROXY_TO_PTHREAD -s PTHREAD_POOL_SIZE=4 -s ENVIRONMENT=node,worker \
  -s EXPORTED_FUNCTIONS='[\"_main\"]' \
  -s EXPORTED_RUNTIME_METHODS='[\"cwrap\",\"ccall\", \"UTF8ToString\", \"lengthBytesUTF8\", \"stringToUTF8\"]' \
  --embed-file ../jlibrary/@/home/web_user/j --exclude-file *.dylib --exclude-file *.so --exclude-file *.dll \
