@@ -2,7 +2,7 @@ name: JE
 
 on:
  push:
-  branches: [ master ]
+  branches: [ master,NOR2 ]
 
 # trigger workflow on file change
 #on:
@@ -13,18 +13,19 @@ on:
 # if: ${{ false }}
 
 env:
- DEBUGLEVEL: 0
+ DEBUGLEVEL: 3
  OPTL: -O2
- OPTLD: -O2
+ OPTLD: -O0
  NO_UNDEFINED: 1
  NO_NAN: 0
- _MEMAUDIT: 0
+ _MEMAUDIT: 0x80
  AUDITEXECRESULTS: 0
  USE_OPENMP: 0
  USE_PYXES: 1
  USE_EMU_AVX: 1
  RELEASE: ${{ true }}
- WEBHOOK: ${{ true }}
+ WEBHOOK: ${{ false }}
+ NORMAHN: 5
 
 jobs:
 
@@ -84,6 +85,7 @@ jobs:
       CC: clang
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
+      NORMAHN: ${{ env.NORMAHN }}
       USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       _DEBUG: ${{ env.DEBUGLEVEL }}
@@ -149,6 +151,7 @@ jobs:
       CC: gcc
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
+      NORMAHN: ${{ env.NORMAHN }}
       USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       _DEBUG: ${{ env.DEBUGLEVEL }}
@@ -192,7 +195,8 @@ jobs:
       CC: clang
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: 0
+      NORMAHN: ${{ env.NORMAHN }}
+      USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: 0
       _DEBUG: ${{ env.DEBUGLEVEL }}
       OPTL: ${{ env.OPTL }}
@@ -207,7 +211,7 @@ jobs:
    - name: Test JE (Linux32)
      env:
       DEBUGCMD: gdb
-      USE_PYXES: 0
+      USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: 0
       _DEBUG: ${{ env.DEBUGLEVEL }}
      run: |
@@ -257,7 +261,8 @@ jobs:
       CC: gcc
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: 0
+      NORMAHN: ${{ env.NORMAHN }}
+      USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: 0
       _DEBUG: ${{ env.DEBUGLEVEL }}
       OPTL: ${{ env.OPTL }}
@@ -272,7 +277,7 @@ jobs:
    - name: Test JE (Linux32 gcc)
      env:
       DEBUGCMD: gdb
-      USE_PYXES: 0
+      USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: 0
       _DEBUG: ${{ env.DEBUGLEVEL }}
      run: |
@@ -281,6 +286,7 @@ jobs:
 # macOS ----------------------------------------------------------------
  jemacos:
   name: JE (macOS)
+  # if: ${{ false }}
   needs: all
   runs-on: macos-26-intel
   steps:
@@ -296,6 +302,7 @@ jobs:
       CC: clang
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
+      NORMAHN: ${{ env.NORMAHN }}
       USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       _DEBUG: ${{ env.DEBUGLEVEL }}
@@ -358,6 +365,7 @@ jobs:
       CC: clang
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
+      NORMAHN: ${{ env.NORMAHN }}
       USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       _DEBUG: ${{ env.DEBUGLEVEL }}
@@ -420,6 +428,7 @@ jobs:
       CC: clang
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
+      NORMAHN: ${{ env.NORMAHN }}
       USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       _DEBUG: ${{ env.DEBUGLEVEL }}
@@ -482,7 +491,8 @@ jobs:
       USE_SLEEF: 0
       USE_SLEEFQUAD: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: 0
+      NORMAHN: ${{ env.NORMAHN }}
+      USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: 0
       _DEBUG: ${{ env.DEBUGLEVEL }}
 #      _DEBUG: 3
@@ -501,7 +511,7 @@ jobs:
       DEBUGCMD: gdb-multiarch
       DEBUGCPU: arm6
       USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: 0
+      USE_PYXES: ${{ env.USE_PYXES }}
       _DEBUG: ${{ env.DEBUGLEVEL }}
 #      _DEBUG: 3
      run: |
@@ -552,6 +562,7 @@ jobs:
        export CC=clang
        export USE_SLEEF=1
        export USE_OPENMP=${{ env.USE_OPENMP }}
+       export NORMAHN=${{ env.NORMAHN }}
        export USE_PYXES=${{ env.USE_PYXES }}
        export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
        export _DEBUG=0   # qemu-arm gdb not supported
@@ -623,7 +634,8 @@ jobs:
        export USE_SLEEF=0
        export USE_SLEEFQUAD=1
        export USE_OPENMP=${{ env.USE_OPENMP }}
-       export USE_PYXES=0
+       export NORMAHN=${{ env.NORMAHN }}
+       export USE_PYXES=${{ env.USE_PYXES }}
        export USE_EMU_AVX=0
        export _DEBUG=0   # qemu-arm gdb not supported
        export OPTL=${{ env.OPTL }}
@@ -674,6 +686,7 @@ jobs:
 # openbsd --------------------------------------------------------------
  jeopenbsd:
   name: JE (OpenBSD cross-platform-actions)
+  if: ${{ false }}
   needs: all
   runs-on: ubuntu-latest
   steps:
@@ -697,6 +710,7 @@ jobs:
        export CC=clang
        export USE_SLEEF=1
        export USE_OPENMP=${{ env.USE_OPENMP }}
+       export NORMAHN=${{ env.NORMAHN }}
        export USE_PYXES=${{ env.USE_PYXES }}
        export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
        export _DEBUG=${{ env.DEBUGLEVEL }}
@@ -735,6 +749,7 @@ jobs:
 # too slow, comment out   script/testga.sh openbsd
  jeopenbsdarm64:
   name: JE (OpenBSD arm64)
+  if: ${{ false }}
   needs: [all, slow]
   runs-on: ubuntu-latest
   steps:
@@ -758,6 +773,7 @@ jobs:
        export CC=clang
        export USE_SLEEF=1
        export USE_OPENMP=${{ env.USE_OPENMP }}
+       export NORMAHN=${{ env.NORMAHN }}
        export USE_PYXES=${{ env.USE_PYXES }}
        export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
        export _DEBUG=${{ env.DEBUGLEVEL }}
@@ -794,6 +810,7 @@ jobs:
 # freebsd --------------------------------------------------------------
  jefreebsd:
   name: JE (FreeBSD cross-platform-actions)
+  # if: ${{ false }}
   needs: all
   runs-on: ubuntu-latest
   steps:
@@ -818,6 +835,7 @@ jobs:
        export CC=clang
        export USE_SLEEF=1
        export USE_OPENMP=${{ env.USE_OPENMP }}
+       export NORMAHN=${{ env.NORMAHN }}
        export USE_PYXES=${{ env.USE_PYXES }}
        export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
        export _DEBUG=${{ env.DEBUGLEVEL }}
@@ -879,6 +897,7 @@ jobs:
        export CC=clang
        export USE_SLEEF=1
        export USE_OPENMP=${{ env.USE_OPENMP }}
+       export NORMAHN=${{ env.NORMAHN }}
        export USE_PYXES=${{ env.USE_PYXES }}
        export USE_EMU_AVX=${{ env.USE_EMU_AVX }}
        export _DEBUG=${{ env.DEBUGLEVEL }}
@@ -933,6 +952,7 @@ jobs:
       CC: clang
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
+      NORMAHN: ${{ env.NORMAHN }}
       USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       _DEBUG: ${{ env.DEBUGLEVEL }}
@@ -984,6 +1004,7 @@ jobs:
       USE_WASM: 1
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
+      NORMAHN: ${{ env.NORMAHN }}
       USE_PYXES: 0
       USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       _DEBUG: 0   # lldb unavailable
@@ -1038,6 +1059,7 @@ jobs:
       USE_WASM: 1
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
+      NORMAHN: ${{ env.NORMAHN }}
       USE_PYXES: 0
       USE_EMU_AVX: 0
       _DEBUG: 0   # lldb unavailable
@@ -1084,6 +1106,7 @@ jobs:
      env:
       NASM: ${{github.workspace}}\openssl-asm\nasm
       _SSE4_2: 1
+      NORMAHN: ${{ env.NORMAHN }}
       USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       PTHREADS4WSRC: 1
@@ -1098,7 +1121,6 @@ jobs:
       script\buildga.cmd x64
 
    - name: Setup Environment (Windows MSYS2 x64 clang)
-     #if: ${{ false }}
      uses: msys2/setup-msys2@v2
      with:
       msystem: CLANG64
@@ -1108,7 +1130,6 @@ jobs:
         mingw-w64-clang-x86_64-lldb
 
    - name: Test JE (Windows MSYS2 x64 clang)
-     #if: ${{ false }}
      shell: msys2 {0}
      env:
       DEBUGCMD: lldb
@@ -1172,8 +1193,10 @@ jobs:
      shell: cmd
      env:
       NASM: ${{github.workspace}}\openssl-asm\nasm
-      USE_PYXES: 0
+      NORMAHN: ${{ env.NORMAHN }}
+      USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: 0
+      PTHREADS4WSRC: 1
       _DEBUG: ${{ env.DEBUGLEVEL }}
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
@@ -1184,34 +1207,32 @@ jobs:
      run: |
       script\buildga.cmd x86
 
-   - name: Setup Environment (Windows MSYS2 x86)
-     if: ${{ false }}
+   - name: Setup Environment (Windows MSYS2 x64)
      uses: msys2/setup-msys2@v2
      with:
-      msystem: MINGW32
+      msystem: MINGW64
       update: true
       # Install necessary packages (e.g., your build tools, gcc, make)
       install: >-
-        mingw-w64-i686-gdb
-        mingw-w64-i686-libgomp
+        mingw-w64-x86_64-gdb-multiarch
 
    - name: Test JE (Windows MSYS2 x86)
-     if: ${{ false }}
      shell: msys2 {0}
      env:
-      DEBUGCMD: gdb
-      USE_PYXES: 0
+      DEBUGCMD: gdb-multiarch
+      DEBUGCPU: i386:x86-32
+      USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: 0
       _DEBUG: ${{ env.DEBUGLEVEL }}
      run: |
       script/testga.sh windows i386 || exit 1
 
    - name: Test JE (Windows 32)
-     #if: ${{ false }}
+     if: ${{ false }}
      shell: cmd
      env:
       DEBUGCMD: lldb
-      USE_PYXES: 0
+      USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: 0
       _DEBUG: 0
      run: |
@@ -1259,6 +1280,7 @@ jobs:
    - name: Build JE (Windows arm64 old)
      shell: cmd
      env:
+      NORMAHN: ${{ env.NORMAHN }}
       USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       PTHREADS4WSRC: 1
@@ -1327,6 +1349,7 @@ jobs:
    - name: Build JE (Windows arm64)
      shell: cmd
      env:
+      NORMAHN: ${{ env.NORMAHN }}
       USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       PTHREADS4WSRC: 1
@@ -1341,7 +1364,6 @@ jobs:
       script\buildga.cmd arm64
 
    - name: Setup Environment (Windows MSYS2 arm64)
-     #if: ${{ false }}
      uses: msys2/setup-msys2@v2
      with:
       msystem: CLANGARM64
@@ -1351,7 +1373,6 @@ jobs:
         mingw-w64-clang-aarch64-lldb
 
    - name: Test JE (Windows MSYS2 arm64)
-     #if: ${{ false }}
      shell: msys2 {0}
      env:
       DEBUGCMD: lldb
@@ -1412,6 +1433,7 @@ jobs:
 # windows msys2 x64 clang ----------------------------------------------
  jewin-msys2-x64-clang:
   name: JE (Windows MSYS2 x64 clang)
+  if: ${{ false }}
   needs: all
   runs-on: windows-2022
   steps:
@@ -1440,6 +1462,7 @@ jobs:
       _SSE4_2: 1
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
+      NORMAHN: ${{ env.NORMAHN }}
       USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       _DEBUG: ${{ env.DEBUGLEVEL }}
@@ -1484,6 +1507,7 @@ jobs:
 # windows msys2 x64 ----------------------------------------------------
  jewin-msys2-x64:
   name: JE (Windows MSYS2 x64)
+  # if: ${{ false }}
   needs: all
   runs-on: windows-2022
   steps:
@@ -1500,6 +1524,7 @@ jobs:
         mingw-w64-x86_64-gcc
         mingw-w64-x86_64-gdb
         mingw-w64-x86_64-libgomp
+        mingw-w64-x86_64-gdb-multiarch
         make
 
    - name: Build JE (Windows MSYS2 x64)
@@ -1529,7 +1554,8 @@ jobs:
      shell: msys2 {0}
      env:
       __MSYS__: 1
-      DEBUGCMD: gdb
+      DEBUGCMD: gdb-multiarch
+      DEBUGCPU: i386:x86-64
       USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
       _DEBUG: ${{ env.DEBUGLEVEL }}
@@ -1584,7 +1610,8 @@ jobs:
       __MSYS__: 1
       USE_SLEEF: 1
       USE_OPENMP: ${{ env.USE_OPENMP }}
-      USE_PYXES: 0
+      NORMAHN: ${{ env.NORMAHN }}
+      USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: 0
       _DEBUG: ${{ env.DEBUGLEVEL }}
       OPTL: ${{ env.OPTL }}
@@ -1601,7 +1628,7 @@ jobs:
      env:
       __MSYS__: 1
       DEBUGCMD: gdb
-      USE_PYXES: 0
+      USE_PYXES: ${{ env.USE_PYXES }}
       USE_EMU_AVX: 0
       _DEBUG: 0
      run: |
@@ -1628,6 +1655,7 @@ jobs:
 # windows msys2 arm64 --------------------------------------------------
  jewin-msys2-arm64:
   name: JE (Windows MSYS2 arm64)
+  # if: ${{ false }}
   needs: all
   runs-on: windows-11-arm
   steps:
@@ -1776,3 +1804,4 @@ jobs:
       webhook_url: ${{ secrets.WEBHOOK_URL }}
       webhook_secret: ${{ secrets.WEBHOOK_SECRET }}
       data: '{ "id": "jebuild" }'
+
