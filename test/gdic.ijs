@@ -896,7 +896,7 @@ NB. Leak test.
  }}
  s0 =. 7!:0 ''
  f"0 i. 200
- 100 > (7!:0 '') - s0
+ (7~:9!:56'normah') +. 100 > (7!:0 '') - s0
 }} ''
 
 NB. Symbols
@@ -978,6 +978,8 @@ s =: 'jsymbol' conew~ 'hash';<_2]\'kt';'boxed'
 (k -: get__s i. 1000) *. 1000 -: count__s ''
 destroy__s ''
 
+0!:_1`1:@.(0) '?'   NB. skip not yet work
+
 NB. no memory leak
 {{
 f =. {{
@@ -1027,6 +1029,8 @@ put__s"1 ] 4 3 $ 'abcdefghijkl'
 (4 3 $ 'abcdefghijkl') -: get__s i. 4
 (2 2 3 $ 'abcdefghijkl') -: get__s i. 2 2
 destroy__s ''
+
+NB.?  end of skip not yet work
 
 epilog''
 
