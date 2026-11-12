@@ -35,7 +35,7 @@ static A jtcongotoblk(J jt,I n,CW*con){A z;CW*d=con;I i;
  // Remove records for if. and while., leaving only try./catch./catchd./catcht., for.-do.-end., select.-(first case./fcase.), (first case./fcase.)-end. 
  for(i=n=0;n<j;n+=2){if(BETWEENC(con[v[n]].tcesx>>TCESXTYPEX,CFOR,CFCASE)){v[i]=v[n]; v[i+1]=v[n+1]; i+=2;}}
  AS(z)[0]=i>>1;  AS(z)[1]=2;  // set table length to length actually filled
- R z;
+ RETF (z);
 }    /* compute blocks for goto checking */
 
 // i is goto line, j is label line.  i (error line#) if label is inside a structure that goto isn't, -1 (OK) otherwise
