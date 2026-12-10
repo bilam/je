@@ -125,6 +125,9 @@ endif
 ifeq (1,$(NO_UNDEFINED))
  COPTION := $(COPTION) /DNO_UNDEFINED=1
 endif
+ifeq (1,$(NO_NAN))
+ COPTION := $(COPTION) /DNO_NAN=1
+endif
 ifeq (1,$(USE_BOXEDSPARSE))
  COPTION := $(COPTION) /DBOXEDSPARSE
 endif

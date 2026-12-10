@@ -81,6 +81,7 @@ static DF1(jtobqfslash){DF12IP;A y,z;B b=0,p;C er,id,*wv;I c,d,k,m,m1,n,n1,r,*s,
    if(er>=EWOV)OBQLOOP(I,D,FL,x=(D)*u, x+=*u);
    break;
  }
+ if(wt&FL){ASSERTNAN1(DAV(z),AN(z))} else if(wt&CMPX){ASSERTNAN1((D*)ZAV(z),2*AN(z))}
  if(wt&FL+CMPX)NAN1; RE(0);
  if(b)RETF(z);
 revert:;
@@ -157,6 +158,7 @@ DF2(jtpolymult){DF12IP;A f,g,z;B b=0;C*av,c,d,*wv;I at,i,j,k,m,m1,n,p,t,wt,zn;V*
    break;
   }
  }
+ if(wt&FL){ASSERTNAN1(DAV(z),AN(z))} else if(wt&CMPX){ASSERTNAN1((D*)ZAV(z),2*AN(z))}
  if(t&FL+CMPX)NAN1; RE(0);
  if(!b)R obqfslash(dfv2(z,a,w,g),f);
  RETF(z);
@@ -317,10 +319,10 @@ A jtkeyct(J jtfg,A a,A w,A self,D toler){F12IP;PROLOG(0009);A ai,z=0;I nitems;
     case RTNCASE(1,INT): KSLGLP(SZI,SZI,*(I*)partition=*(I*)wv;,I p0=*(I*)partition; I w0=*(I*)wv; p0=p0>w0?p0:w0;  *(I*)partition=p0;) break;  // >.
     case RTNCASE(1,FL): KSLGLP(SZD,SZD,*(D*)partition=*(D*)wv;,D *p0=partition; p0=*(D*)partition>*(D*)wv?p0:wv;*(D*)partition=*p0;) break;  // >.
     case RTNCASE(2,B01): KSLGLP(1,SZI,*(I*)partition=*(B*)wv;,*(I*)partition+=*(B*)wv;) break;  // +  the input is B01 but the result is INT
-    case RTNCASE(2,FL): NAN0; KSLGLP(SZD,SZD,*(D*)partition=*(D*)wv;,*(D*)partition+=*(D*)wv;) NAN1 break;
-    case RTNCASE(3,B01): NAN0; KSLGLPMEAN(1,SZD,*(D*)partition=*(B*)wv;,*(D*)partition+=*(B*)wv;,D) NAN1 break;
-    case RTNCASE(3,INT): NAN0; KSLGLPMEAN(SZI,SZD,*(D*)partition=*(I*)wv;,*(D*)partition+=*(I*)wv;,D) NAN1 break;
-    case RTNCASE(3,FL): NAN0; KSLGLPMEAN(SZD,SZD,*(D*)partition=*(D*)wv;,*(D*)partition+=*(D*)wv;,D) NAN1 break;
+    case RTNCASE(2,FL): NAN0; KSLGLP(SZD,SZD,*(D*)partition=*(D*)wv;,*(D*)partition+=*(D*)wv;) ASSERTNAN1(DAV(z),AN(z)) NAN1 break;
+    case RTNCASE(3,B01): NAN0; KSLGLPMEAN(1,SZD,*(D*)partition=*(B*)wv;,*(D*)partition+=*(B*)wv;,D) ASSERTNAN1(DAV(z),AN(z)) NAN1 break;
+    case RTNCASE(3,INT): NAN0; KSLGLPMEAN(SZI,SZD,*(D*)partition=*(I*)wv;,*(D*)partition+=*(I*)wv;,D) ASSERTNAN1(DAV(z),AN(z)) NAN1 break;
+    case RTNCASE(3,FL): NAN0; KSLGLPMEAN(SZD,SZD,*(D*)partition=*(D*)wv;,*(D*)partition+=*(D*)wv;,D) ASSERTNAN1(DAV(z),AN(z)) NAN1 break;
     }
    }else{
     // small-range processing of f//.
@@ -396,10 +398,10 @@ A jtkeyct(J jtfg,A a,A w,A self,D toler){F12IP;PROLOG(0009);A ai,z=0;I nitems;
     case RTNCASE(1,INT): KSLSRLP(SZI,SZI,*(I*)partition=*(I*)wv;,I p0=*(I*)partition; I w0=*(I*)wv; p0=p0>w0?p0:w0;  *(I*)partition=p0;) break;  // >.
     case RTNCASE(1,FL): KSLSRLP(SZD,SZD,*(D*)partition=*(D*)wv;,D *p0=partition; p0=*(D*)partition>*(D*)wv?p0:wv;*(D*)partition=*p0;) break;  // >.
     case RTNCASE(2,B01): KSLSRLP(1,SZD,*(I*)partition=*(B*)wv;,*(I*)partition+=*(B*)wv;) break;  // +  the input is B01 but the result is INT
-    case RTNCASE(2,FL): NAN0; KSLSRLP(SZD,SZD,*(D*)partition=*(D*)wv;,*(D*)partition+=*(D*)wv;) NAN1 break;
-    case RTNCASE(3,B01): NAN0; KSLSRLPMEAN(1,SZD,*(D*)partition=*(B*)wv;,*(D*)partition+=*(B*)wv;,D) NAN1 break;
-    case RTNCASE(3,INT): NAN0; KSLSRLPMEAN(SZI,SZD,*(D*)partition=*(I*)wv;,*(D*)partition+=*(I*)wv;,D) NAN1 break;
-    case RTNCASE(3,FL): NAN0; KSLSRLPMEAN(SZD,SZD,*(D*)partition=*(D*)wv;,*(D*)partition+=*(D*)wv;,D) NAN1 break;
+    case RTNCASE(2,FL): NAN0; KSLSRLP(SZD,SZD,*(D*)partition=*(D*)wv;,*(D*)partition+=*(D*)wv;) ASSERTNAN1(DAV(z),AN(z)) NAN1 break;
+    case RTNCASE(3,B01): NAN0; KSLSRLPMEAN(1,SZD,*(D*)partition=*(B*)wv;,*(D*)partition+=*(B*)wv;,D) ASSERTNAN1(DAV(z),AN(z)) NAN1 break;
+    case RTNCASE(3,INT): NAN0; KSLSRLPMEAN(SZI,SZD,*(D*)partition=*(I*)wv;,*(D*)partition+=*(I*)wv;,D) ASSERTNAN1(DAV(z),AN(z)) NAN1 break;
+    case RTNCASE(3,FL): NAN0; KSLSRLPMEAN(SZD,SZD,*(D*)partition=*(D*)wv;,*(D*)partition+=*(D*)wv;,D) ASSERTNAN1(DAV(z),AN(z)) NAN1 break;
     }
    }
    // Finally, if this was mean, divide the total by the frequency

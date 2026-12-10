@@ -39,6 +39,7 @@ static A jthgd(J jt,B b,I n,A w,A p,A q){A c,d,e,z;D r,s,t,*u,*v,x,*zv;I j,pn,qn
   DO(qn, r/=v[i]; ++v[i];); 
   r*=x/j; t=s; s+=r; if(z)*zv++=s; JBREAK0;
  }
+ if(z){ASSERTNAN1(DAV(z),AN(z))}
  NAN1;
  R !b?scf(s):z?take(sc(1+j),z):hgd(b,j,w,p,q);
 }    /* real vector p,q; real scalar w; all terms (1=b) or last term (0=b) */

@@ -310,7 +310,7 @@ AHDRP(pluspfxD,D,D){I i;
    DQ(n-1, plusDD(~d,z+d,z,x,0,jt); z+=d; x+=d;); z+=d;
   }
  }
- R NANTEST?EVNAN:EVOK;
+ R (NANTEST||nantest(z-m*d*n,m*d*n))?EVNAN:EVOK;
 }   /* for associative functions only */
 
 // macro version of the above, for general use
@@ -760,8 +760,9 @@ static A jtmovsumavg1(J jt,I m,A w,A fs,B avg){A y,z;D d=(D)m;I c,p,wt;
    MOVSUMAVG(I,I,INT,I,INT,x,  SETZ )
   }else{MOVSUMAVG(I,D,FL, D,FL, x,  SETZ );} break;}
  case 3:       MOVSUMAVG(I,D,FL, D,FL, x/d,SETZD); break;
- case 4: NAN0; MOVSUMAVG(D,D,FL, D,FL, x,  SETZ ); NAN1; break;
- case 5: NAN0; MOVSUMAVG(D,D,FL, D,FL, x/d,SETZD); NAN1; break;
+// NO_NAN failed to catch these 2 cases
+ case 4: NAN0; MOVSUMAVG(D,D,FL, D,FL, x,  SETZ ); ASSERTNAN1(DAV(z),AN(z)) NAN1; break;
+ case 5: NAN0; MOVSUMAVG(D,D,FL, D,FL, x/d,SETZD); ASSERTNAN1(DAV(z),AN(z)) NAN1; break;
  }
  RETF(z);
 }    /* m +/\w or (if 0=avg) m (+/%#)\w (if 1=avg); bool or integer or float; 0<m */

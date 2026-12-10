@@ -89,6 +89,7 @@ static A jtrinvip(J jt,A w,I n,I ncomp){PROLOG(0066);A ai,bx,di,z;I m;
    DAV2(w)[1]*=-w00r*w11r;  //  w01/(w00*w11)
    // w10 is already 0
   }
+  ASSERTNAN1(DAV(w),AN(w))
   NAN1;
   R w;
   // Don't bother marking so small a matrix as uppertri

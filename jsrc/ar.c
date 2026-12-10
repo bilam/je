@@ -300,7 +300,7 @@ AHDRR(plusinsD,D,D){I i;D* RESTRICT y;
    )
 #endif
   }
-  R NANTEST?EVNAN:EVOK;
+  R (NANTEST||nantest(z-m*d,m*d))?EVNAN:EVOK;
 }
 
 REDUCENAN( plusinsZ, Z, Z, zplus, plusZZ )
@@ -496,7 +496,7 @@ DFI1(jtcompsum){
   DQ(m, D *wv0; DQ(d, wv0=wv; D acc=0.0; D c=0.0; DQ(n, y=*wv0-c; t=acc+y; acc=t-acc; c=acc-y; acc=t; wv0+=d;) *zv++=acc; ++wv;) wv=wv0-(d-1); )
  }
 #endif
- if(unlikely(NANTEST))R reduce(wfg,FAV(self)->fgh[0]);  // if NaN error, fail over to normal summation.  Infinities can cause it.
+ if(unlikely(NANTEST||nantest(DAV(z),AN(z))))R reduce(wfg,FAV(self)->fgh[0]);  // if NaN error, fail over to normal summation.  Infinities can cause it.
 
  RETF(z);
 }

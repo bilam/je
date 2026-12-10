@@ -260,6 +260,11 @@ static inline omp_int_t omp_get_num_threads() { return 1;}
 #define NO_UNDEFINED 0
 #endif
 
+/* missing hardware flag to detect NaN */
+#ifndef NO_NAN
+#define NO_NAN 0
+#endif
+
 #ifndef SYS // include js.h only once - dtoa.c
 #include "js.h"
 #endif
@@ -2482,6 +2487,7 @@ typedef I AHDRSFN(I d,I n,I m,void* RESTRICTI x,void* RESTRICTI z,J jt);
 #define AMONPS(f,Tz,Tx,prefix,stmt,suffix)      AHDR1(f,Tz,Tx){prefix DQ(n, {stmt} ++z; ++x;) suffix}
 #define HDR1JERR I rc=jt->jerr; jt->jerr=0; R rc?rc:EVOK;   // translate no error to no-error value
 #define HDR1JERRNAN I rc=jt->jerr; rc=NANTEST?EVNAN:rc; jt->jerr=0; R rc?rc:EVOK;   // translate no error to no-error value
+#define HDR1JERRNANZ HDR1JERRNAN
 
 #include "mt.h"
 #include "jlib.h"
@@ -2679,6 +2685,36 @@ extern JS gjt; // global for JPF (procs without jt)
 static inline UINT _clearfp(void){int r=fetestexcept(FE_ALL_EXCEPT);
  feclearexcept(FE_ALL_EXCEPT); return r;
 }
+#endif
+
+/* software detect NaN in arrays */
+#include "nantest.h"
+
+#ifndef _ASSERT
+#if NO_NAN
+#define ASSERTNAN1(x,c) {_clearfp();if(unlikely((nantest(x,c)))){jsignal(EVNAN); R0;}}
+#else
+#define ASSERTNAN1(x,c)
+#endif
+#else
+#if NO_NAN
+#define ASSERTNAN1(x,c) {_clearfp();if(unlikely((nantest(x,c)))){fprintf(stderr,"error code: %i : file %s line %d\n",(int)(EVNAN),__FILE__,__LINE__);jsignal(EVNAN); R0;}}
+#else
+#define ASSERTNAN1(x,c)
+#endif
+#endif
+
+#if NO_NAN
+#undef NAN1
+#undef NAN1V
+#undef NANTEST
+#define NAN1            {_clearfp();}
+#define NAN1V           {_clearfp();}
+#define NANTEST         ({_clearfp();0;})
+#undef HDR1JERRNAN
+#undef HDR1JERRNANZ
+#define HDR1JERRNAN I rc=jt->jerr; rc=(NANTEST||nantest(z,z-zsav))?EVNAN:rc; jt->jerr=0; R rc?rc:EVOK;   // translate no error to no-error value
+#define HDR1JERRNANZ I rc=jt->jerr; rc=(NANTEST||nantest((D*)zsav,2*(z-zsav)))?EVNAN:rc; jt->jerr=0; R rc?rc:EVOK;   // translate no error to no-error value
 #endif
 
 // Define integer multiply, *z=x*y but do something else if integer overflow.

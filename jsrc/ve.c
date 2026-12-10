@@ -39,26 +39,26 @@ AHDR2(tymesDB,PVD,PVD,PVB){R tymesBD(m^1^SGNTO0(m),z,y,x,n,jt);}  // does tymesB
 
 #if C_AVX2 || EMU_AVX2
 #define ORIGMN I nsav=n; if(msav>=0){n=m; m=nsav; nsav^=-(msav&1);}  // restore old-style mn from modified mn and msav.  If msav<0, OK already, otherwise swap & transfer flag to nsav
-primop256(plusDD,0x7,NAN0;,zz=_mm256_add_pd(xx,yy),R NANTEST?EVNAN:EVOK;)
-primop256(minusDD,0x6,NAN0;,zz=_mm256_sub_pd(xx,yy),R NANTEST?EVNAN:EVOK;)
+primop256(plusDD,0x7,D *zsav=z;NAN0;,zz=_mm256_add_pd(xx,yy),R (NANTEST||nantest(zsav,(D*)z-zsav))?EVNAN:EVOK;)
+primop256(minusDD,0x6,D *zsav=z;NAN0;,zz=_mm256_sub_pd(xx,yy),R (NANTEST||nantest(zsav,(D*)z-zsav))?EVNAN:EVOK;)
 primop256(minDD,0x7,,zz=_mm256_min_pd(xx,yy),R EVOK;)
 primop256(maxDD,0x7,,zz=_mm256_max_pd(xx,yy),R EVOK;)
-primop256(tymesDD,0x7,D *zsav=z;NAN0;,zz=_mm256_mul_pd(xx,yy),if(unlikely(NANTEST)){z=zsav; DQ(n*m, if(_isnan(*(D*)z))*(D*)z=0.0; z=(C*)z+SZD;)} R EVOK;)
+primop256(tymesDD,0x7,D *zsav=z;NAN0;,zz=_mm256_mul_pd(xx,yy),if(unlikely(NANTEST||nantest(zsav,(D*)z-zsav))){z=zsav; DQ(n*m, if(_isnan(*(D*)z))*(D*)z=0.0; z=(C*)z+SZD;)} R EVOK;)
 // div can fail from 0%0 (which we turn to 0) or inf%inf (which we fail)
 primop256(divDD,4,D *zsav=z; D *xsav=x; D *ysav=y; I msav=m;NAN0;,zz=_mm256_div_pd(xx,yy),
-  if(unlikely(NANTEST)){ORIGMN z=zsav; xsav=zsav==ysav?xsav:ysav; m*=n; n=(nsav^SGNIF(zsav==ysav,0))>=0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*xsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; xsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
+  if(unlikely(NANTEST||nantest(zsav,(D*)z-zsav))){ORIGMN z=zsav; xsav=zsav==ysav?xsav:ysav; m*=n; n=(nsav^SGNIF(zsav==ysav,0))>=0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*xsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; xsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
 
 #else
-APFX( plusDD, D,D,D, PLUS,NAN0;,ASSERTWR(!NANTEST,EVNAN); R EVOK;)
-APFX(minusDD, D,D,D, MINUS,NAN0;,ASSERTWR(!NANTEST,EVNAN); R EVOK;)
+APFX( plusDD, D,D,D, PLUS,D *zsav=z;NAN0;,ASSERTWR(!(NANTEST||nantest(zsav,(D*)z-zsav)),EVNAN); R EVOK;)
+APFX(minusDD, D,D,D, MINUS,D *zsav=z;NAN0;,ASSERTWR(!(NANTEST||nantest(zsav,(D*)z-zsav)),EVNAN); R EVOK;)
 APFX(minDD, D,D,D, MIN,,R EVOK;)
 APFX(maxDD, D,D,D, MAX,,R EVOK;)
 APFX(tymesDD, D,D,D, TYMESDD,,R EVOK;)
-APFX(  divDD, D,D,D, DIV,NAN0;,ASSERTWR(!NANTEST,EVNAN); R EVOK;)
-APFX( plusEE, E,E,E, PLUSE,NAN0;,ASSERTWR(!NANTEST,EVNAN); R EVOK;)
-APFX( minusEE, E,E,E, MINUSE,NAN0;,ASSERTWR(!NANTEST,EVNAN); R EVOK;)
+APFX(  divDD, D,D,D, DIV,D *zsav=z;NAN0;,ASSERTWR(!(NANTEST||nantest(zsav,(D*)z-zsav)),EVNAN); R EVOK;)
+APFX( plusEE, E,E,E, PLUSE,E *zsav=z;NAN0;,ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((E*)z-zsav))),EVNAN); R EVOK;)
+APFX( minusEE, E,E,E, MINUSE,E *zsav=z;NAN0;,ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((E*)z-zsav))),EVNAN); R EVOK;)
 #endif
-APFX( divEE, E,E,E, DIVE,NAN0;,ASSERTWR(!NANTEST,EVNAN); R EVOK;)
+APFX( divEE, E,E,E, DIVE,E *zsav=z;NAN0;,ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((E*)z-zsav))),EVNAN); R EVOK;)
 APFX( minEE, E,E,E, MINE,,R EVOK;)
 APFX( maxEE, E,E,E, MAXE,,R EVOK;)
 
@@ -151,26 +151,26 @@ primop256(maxI2II,1,,   zz=_mm256_castsi256_pd(_mm256_max_epi16(_mm256_castpd_si
 primop256(maxCII,1,__m256i sgnbit=_mm256_set1_epi64x(0x8080808080808080LL);,   zz=_mm256_castsi256_pd(_mm256_xor_si256(sgnbit,_mm256_max_epi8(_mm256_xor_si256(sgnbit,_mm256_castpd_si256(xx)),_mm256_xor_si256(sgnbit,_mm256_castpd_si256(yy))))),R EVOK;)
 APF256CC(2,max,I4,I4,MAX)
 APF256CC(2,max,I2,I2,MAX)
-// commutative primop256(tymesDI,0x10,D *zsav=z;NAN0;,zz=_mm256_mul_pd(xx,yy),if(unlikely(NANTEST)){z=zsav; DQ(n*m, if(_isnan(*(D*)z))*(D*)z=0.0; z=(C*)z+SZD;)} R EVOK;)
+// commutative primop256(tymesDI,0x10,D *zsav=z;NAN0;,zz=_mm256_mul_pd(xx,yy),if(unlikely(NANTEST||nantest(zsav,(D*)z-zsav))){z=zsav; DQ(n*m, if(_isnan(*(D*)z))*(D*)z=0.0; z=(C*)z+SZD;)} R EVOK;)
 // commutative primop256(tymesDB,0x480,,zz=_mm256_and_pd(yy,xx),R EVOK;)
-primop256(tymesID,0xa,D *zsav=z;NAN0;,zz=_mm256_mul_pd(xx,yy),if(unlikely(NANTEST)){z=zsav; DQ(n*m, if(_isnan(*(D*)z))*(D*)z=0.0; z=(C*)z+SZD;)} R EVOK;)
+primop256(tymesID,0xa,D *zsav=z;NAN0;,zz=_mm256_mul_pd(xx,yy),if(unlikely(NANTEST||nantest(zsav,(D*)z-zsav))){z=zsav; DQ(n*m, if(_isnan(*(D*)z))*(D*)z=0.0; z=(C*)z+SZD;)} R EVOK;)
 primop256(tymesBD,0x442,,zz=_mm256_and_pd(xx,yy),R EVOK;)
 primop256(divDI,0x14,D *zsav=z; D *xsav=x; D *ysav=y; I msav=m;NAN0;,zz=_mm256_div_pd(xx,yy),
-  if(unlikely(NANTEST)){ORIGMN z=zsav; xsav=zsav==ysav?xsav:ysav; m*=n; n=(nsav^SGNIF(zsav==ysav,0))>=0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*xsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; xsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
+  if(unlikely(NANTEST||nantest(zsav,(D*)z-zsav))){ORIGMN z=zsav; xsav=zsav==ysav?xsav:ysav; m*=n; n=(nsav^SGNIF(zsav==ysav,0))>=0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*xsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; xsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
 primop256(divII,0x1c,D *zsav=z; D *xsav=x; D *ysav=y; I msav=m;NAN0;,zz=_mm256_div_pd(xx,yy),
-  if(unlikely(NANTEST)){ORIGMN z=zsav; xsav=zsav==ysav?xsav:ysav; m*=n; n=(nsav^SGNIF(zsav==ysav,0))>=0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*xsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; xsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
+  if(unlikely(NANTEST||nantest(zsav,(D*)z-zsav))){ORIGMN z=zsav; xsav=zsav==ysav?xsav:ysav; m*=n; n=(nsav^SGNIF(zsav==ysav,0))>=0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*xsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; xsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
 primop256(divBB,0x324,D *zsav=z; C *bsav=(C*)x; I msav=m; NAN0;,zz=_mm256_div_pd(xx,yy),  // x B->D, y B->D, no unroll, 0s at end
-  if(unlikely(NANTEST)){ORIGMN z=zsav; m*=n; n=nsav<0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*bsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; bsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
+  if(unlikely(NANTEST||nantest(zsav,(D*)z-zsav))){ORIGMN z=zsav; m*=n; n=nsav<0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*bsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; bsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
 primop256(divID,0xc,D *zsav=z; D *xsav=x; D *ysav=y; I msav=m;NAN0;,zz=_mm256_div_pd(xx,yy),
-  if(unlikely(NANTEST)){ORIGMN z=zsav; xsav=zsav==ysav?xsav:ysav; m*=n; n=(nsav^SGNIF(zsav==ysav,0))>=0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*xsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; xsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
+  if(unlikely(NANTEST||nantest(zsav,(D*)z-zsav))){ORIGMN z=zsav; xsav=zsav==ysav?xsav:ysav; m*=n; n=(nsav^SGNIF(zsav==ysav,0))>=0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*xsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; xsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
 primop256(divDB,0x224,D *zsav=z; C *bsav=(C*)y; I msav=m;NAN0;,zz=_mm256_div_pd(xx,yy),
-  if(unlikely(NANTEST)){ORIGMN z=zsav; m*=n; n=nsav>=0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*bsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; bsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
+  if(unlikely(NANTEST||nantest(zsav,(D*)z-zsav))){ORIGMN z=zsav; m*=n; n=nsav>=0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*bsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; bsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
 primop256(divIB,0x22c,D *zsav=z; C *bsav=(C*)y; I msav=m;NAN0;,zz=_mm256_div_pd(xx,yy),  // x I->D, y B->D, no unroll, 0s at end
-  if(unlikely(NANTEST)){ORIGMN z=zsav; m*=n; n=nsav>=0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*bsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; bsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
+  if(unlikely(NANTEST||nantest(zsav,(D*)z-zsav))){ORIGMN z=zsav; m*=n; n=nsav>=0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*bsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; bsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
 primop256(divBD,0x104,D *zsav=z; C *bsav=(C*)x; I msav=m;NAN0;,zz=_mm256_div_pd(xx,yy),
-  if(unlikely(NANTEST)){ORIGMN z=zsav; m*=n; n=nsav<0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*bsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; bsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
+  if(unlikely(NANTEST||nantest(zsav,(D*)z-zsav))){ORIGMN z=zsav; m*=n; n=nsav<0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*bsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; bsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
 primop256(divBI,0x134,D *zsav=z; C *bsav=(C*)x; I msav=m;NAN0;,zz=_mm256_div_pd(xx,yy),  // x B->D, y I->D, no unroll, 0s at end
-  if(unlikely(NANTEST)){ORIGMN z=zsav; m*=n; n=nsav<0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*bsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; bsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
+  if(unlikely(NANTEST||nantest(zsav,(D*)z-zsav))){ORIGMN z=zsav; m*=n; n=nsav<0?n:1; nsav=--n; DQ(m, if(_isnan(*(D*)z)){ASSERTWR(*bsav==0,EVNAN); *(D*)z=0.0;} z=(C*)z+SZD; --n; bsav-=REPSGN(n); n=n<0?nsav:n;)} R EVOK;)
 primop256(gtCII,1,__m256i sgnbit=_mm256_set1_epi64x(0x8080808080808080LL); __m256i boolbit=_mm256_set1_epi64x(VALIDBOOLEAN);, \
    zz=_mm256_castsi256_pd(_mm256_and_si256(boolbit, \
    _mm256_cmpgt_epi8(_mm256_xor_si256(sgnbit,_mm256_castpd_si256(xx)),_mm256_xor_si256(sgnbit,_mm256_castpd_si256(yy))))), \
@@ -375,8 +375,8 @@ APFX(tymesIO, D,I,I, TYMESO,,R EVOK;)
 // complex arithmetic
 
 #define PREFZNEG(lo,hi) lo=_mm256_xor_pd(lo,sgnbit); hi=_mm256_xor_pd(hi,sgnbit); 
-primop256CE(plusZZ,2,Z,NAN0;,PREFNULL,PREFNULL,{z0=_mm256_add_pd(x0,y0); z1=_mm256_add_pd(x1,y1);},ASSERTWR(!NANTEST,EVNAN);)
-primop256CE(minusZZ,3,Z,__m256d sgnbit=_mm256_broadcast_sd((D*)&Iimin); NAN0;,PREFNULL,PREFNULL,{z0=_mm256_sub_pd(x0,y0); z1=_mm256_sub_pd(x1,y1);},ASSERTWR(!NANTEST,EVNAN);)
+primop256CE(plusZZ,2,Z,Z *zsav=z;NAN0;,PREFNULL,PREFNULL,{z0=_mm256_add_pd(x0,y0); z1=_mm256_add_pd(x1,y1);},ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((Z*)z-zsav))),EVNAN);)
+primop256CE(minusZZ,3,Z,__m256d sgnbit=_mm256_broadcast_sd((D*)&Iimin); Z *zsav=z;NAN0;,PREFNULL,PREFNULL,{z0=_mm256_sub_pd(x0,y0); z1=_mm256_sub_pd(x1,y1);},ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((Z*)z-zsav))),EVNAN);)
 // multiplication
 #define PREFCMPTO0Z(in0,in1) in0##non0=_mm256_cmp_pd(in0,_mm256_setzero_pd(),_CMP_NEQ_OQ); \
 in1##non0=_mm256_cmp_pd(in1,_mm256_setzero_pd(),_CMP_NEQ_OQ);
@@ -386,7 +386,7 @@ in1##non0=_mm256_cmp_pd(in1,_mm256_setzero_pd(),_CMP_NEQ_OQ);
  z1=_mm256_fmadd_pd(_mm256_and_pd(x1,y0non0),_mm256_and_pd(y0,x1non0),_mm256_mul_pd(_mm256_and_pd(x0,y1non0),_mm256_and_pd(y1,x0non0)));  /* imag */ \
 }
 
-primop256CE(tymesZZ,1,Z,__m256d x0non0; __m256d x1non0; __m256d y0non0; __m256d y1non0; NAN0;,PREFCMPTO0Z,PREFCMPTO0Z,MULZ,ASSERTWR(!NANTEST,EVNAN);)
+primop256CE(tymesZZ,1,Z,__m256d x0non0; __m256d x1non0; __m256d y0non0; __m256d y1non0; Z *zsav=z;NAN0;,PREFCMPTO0Z,PREFCMPTO0Z,MULZ,ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((Z*)z-zsav))),EVNAN);)
 
 // division
 // the tricky part of taking the reciprocal of a complex number is avoiding overflow on the magnitude.
@@ -430,7 +430,7 @@ if(likely(_mm256_testz_pd(denomis0,denomis0))){ /* no 0 divisors */ \
 } \
 }
 
-primop256CE(divZZ,1,Z,__m256d sgnbit=_mm256_broadcast_sd((D*)&Iimin); __m256d y0non0; __m256d y1non0; NAN0; __m256d denomis0;,PREFNULL,RECIPZ,DIVZ,ASSERTWR(!NANTEST,EVNAN);)
+primop256CE(divZZ,1,Z,__m256d sgnbit=_mm256_broadcast_sd((D*)&Iimin); __m256d y0non0; __m256d y1non0; Z *zsav=z;NAN0; __m256d denomis0;,PREFNULL,RECIPZ,DIVZ,ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((Z*)z-zsav))),EVNAN);)
 
 // QP arithmetic.  We do not support infinities.  If you multiply one, it might give NaN
 #define PLUSEEF {PLUSEE(x0,x1,y0,y1,z0,z1) CANONE(z0,z1)}
@@ -461,25 +461,25 @@ TWOSUMBS(t1,t2,z1,z0) /* remove overlap */ \
 CANONE(z1,z0)  /* canonicalize the extension */ \
 }
 #endif
-primop256CE(plusEE,0,E,__m256d sgnbit=_mm256_broadcast_sd((D*)&Iimin); __m256d mantmask=_mm256_broadcast_sd((D*)&(I){0x000fffffffffffff}); NAN0;,PREFNULL,PREFNULL,PLUSEEF,ASSERTWR(!NANTEST,EVNAN);)
-primop256CE(minusEE,1,E,__m256d sgnbit=_mm256_broadcast_sd((D*)&Iimin); __m256d mantmask=_mm256_broadcast_sd((D*)&(I){0x000fffffffffffff}); NAN0;,PREFNULL,PREFNULL,MINUSEE,ASSERTWR(!NANTEST,EVNAN);)
+primop256CE(plusEE,0,E,__m256d sgnbit=_mm256_broadcast_sd((D*)&Iimin); __m256d mantmask=_mm256_broadcast_sd((D*)&(I){0x000fffffffffffff}); E *zsav=z;NAN0;,PREFNULL,PREFNULL,PLUSEEF,ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((E*)z-zsav))),EVNAN);)
+primop256CE(minusEE,1,E,__m256d sgnbit=_mm256_broadcast_sd((D*)&Iimin); __m256d mantmask=_mm256_broadcast_sd((D*)&(I){0x000fffffffffffff}); E *zsav=z;NAN0;,PREFNULL,PREFNULL,MINUSEE,ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((E*)z-zsav))),EVNAN);)
 #if !(EMU_AVX2 && defined(__x86_64__))  // x86 emulator doesn't do fmsub right.  ARM is OK
-primop256CE(tymesEE,0,E,__m256d sgnbit=_mm256_broadcast_sd((D*)&Iimin); __m256d mantmask=_mm256_broadcast_sd((D*)&(I){0x000fffffffffffff}); NAN0;,PREFNULL,PREFNULL,MULTEEF,ASSERTWR(!NANTEST,EVNAN);)
+primop256CE(tymesEE,0,E,__m256d sgnbit=_mm256_broadcast_sd((D*)&Iimin); __m256d mantmask=_mm256_broadcast_sd((D*)&(I){0x000fffffffffffff}); E *zsav=z;NAN0;,PREFNULL,PREFNULL,MULTEEF,ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((E*)z-zsav))),EVNAN);)
 #else
-APFX( tymesEE, E,E,E, TYMESE,NAN0;,ASSERTWR(!NANTEST,EVNAN); R EVOK;)
+APFX( tymesEE, E,E,E, TYMESE,E *zsav=z;NAN0;,ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((E*)z-zsav))),EVNAN); R EVOK;)
 #endif
 
 #else
    /* plusIB */                 /* plusII */                
-APFX( plusZZ, Z,Z,Z, zplus,NAN0;,ASSERTWR(!NANTEST,EVNAN); R EVOK; )
+APFX( plusZZ, Z,Z,Z, zplus,Z *zsav=z;NAN0;,ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((Z*)z-zsav))),EVNAN); R EVOK; )
 
   /* minusIB */                 /* minusII */               
-APFX(minusZZ, Z,Z,Z, zminus,NAN0;,ASSERTWR(!NANTEST,EVNAN); R EVOK;)
+APFX(minusZZ, Z,Z,Z, zminus,Z *zsav=z;NAN0;,ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((Z*)z-zsav))),EVNAN); R EVOK;)
     /* tymesIB */               /* tymesII */                
     /* tymesDB */                /* tymesDD */ 
-APFX(tymesZZ, Z,Z,Z, ztymes,NAN0;,ASSERTWR(!NANTEST,EVNAN); R EVOK; )
-APFX(  divZZ, Z,Z,Z, zdiv,NAN0;,HDR1JERRNAN  )
-APFX( tymesEE, E,E,E, TYMESE,NAN0;,ASSERTWR(!NANTEST,EVNAN); R EVOK;)
+APFX(tymesZZ, Z,Z,Z, ztymes,Z *zsav=z;NAN0;,ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((Z*)z-zsav))),EVNAN); R EVOK; )
+APFX(  divZZ, Z,Z,Z, zdiv,Z *zsav=z;NAN0;,HDR1JERRNANZ )
+APFX( tymesEE, E,E,E, TYMESE,E *zsav=z;NAN0;,ASSERTWR(!(NANTEST||nantest((D*)zsav,2*((E*)z-zsav))),EVNAN); R EVOK;)
 
  #endif
    /* andBB */                 /* tymesBI */                   /* tymesBD */            
