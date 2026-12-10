@@ -430,13 +430,13 @@ DFI2(jtpoly2){A c,za;I b;D*ad,d,p,*x,u,*z;I an,at,j,t,n,wt;Z*az,e,q,*wz,y,*zz;
    DO(n, p=ad[an-1]; u=*x++; DQ(an-1,p=ad[i]+u*p;); *z++=p;); break;
   }
 #endif
-  NAN1; break;  // Horner's rule.  First multiply is never 0*_
+  ASSERTNAN1(DAV(za),AN(za)) NAN1; break;  // Horner's rule.  First multiply is never 0*_
  case 0: R dfv2(za,w,a,eval("(^/i.@#) +/ .* ]"));  // XNUM/RAT/SPARSE/QP/INT2/INT4 coeffs
- case 2: NAN0; DQ(n, q=zeroZ; y=*wz++; j=an; DQ(an,q=zplus(az[--j],ztymes(y,q));); *zz++=q;); NAN1; break;  // CMPX coeffs
+ case 2: NAN0; DQ(n, q=zeroZ; y=*wz++; j=an; DQ(an,q=zplus(az[--j],ztymes(y,q));); *zz++=q;); ASSERTNAN1((D*)ZAV(za),2*AN(za)) NAN1; break;  // CMPX coeffs
  // mult/roots: d/e are set
  case 3: R tymes(c,dfv2(za,negate(a),w,eval("*/@(+/)")));  // XNUM/RAT/SPARSE/QP/INT2/INT4 mplr/roots
- case 4: NAN0; DO(n, p=d; u=*x++; DO(an,p*=u-ad[i];); *z++=p;); NAN1; break;  // FL mplr/roots
- case 5: NAN0; DO(n, q=e; y=*wz++; DO(an,q=ztymes(q,zminus(y,az[i]));); *zz++=q;); NAN1; break;   // CMPX mplr/roots
+ case 4: NAN0; DO(n, p=d; u=*x++; DO(an,p*=u-ad[i];); *z++=p;); ASSERTNAN1(DAV(za),AN(za)) NAN1; break;  // FL mplr/roots
+ case 5: NAN0; DO(n, q=e; y=*wz++; DO(an,q=ztymes(q,zminus(y,az[i]));); *zz++=q;); ASSERTNAN1((D*)ZAV(za),2*AN(za)) NAN1; break;   // CMPX mplr/roots
  }
  RETF(za);
 }    /* a p."r w */

@@ -10,6 +10,7 @@ eval "$(./jplatform64.sh)"
 unset TARGET
 
 NO_UNDEFINED=${NO_UNDEFINED:=0}
+NO_NAN=${NO_NAN:=0}
 OPTL=${OPTL:="-O2"}
 OPTLD=${OPTLD:="-O2"}
 
@@ -277,7 +278,7 @@ else
 
 fi
 
-common="$common -DJAMALGAM -DNO_UNDEFINED=$NO_UNDEFINED"
+common="$common -DJAMALGAM -DNO_UNDEFINED=$NO_UNDEFINED -DNO_NAN=$NO_NAN"
 
 if [ $DEBUG -eq 1 ]; then
  common="$common -DDEBUG"

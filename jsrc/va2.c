@@ -432,13 +432,14 @@ takestats(stats[0xd]+=caseno==statsoldcaseno; statsoldcaseno=caseno;)  // predic
   // to NAN1
   {((D*)jt->shapesink)[0]=adv, ((D*)jt->shapesink)[1]=wdv; NAN0; zdv=bindd(((D*)jt->shapesink)[0],((D*)jt->shapesink)[1]); }
   SSSTORE(zdv,z,FL,D) if(unlikely(jt->jerr==EVNOCONV))jt->jerr=0;
-  if(unlikely(zdv==0))if(jt->jerr!=0)R 0; NAN1;   // NaN error picked up in the routine sets result=0
+// NO_NAN failed to catch !~ _
+  if(unlikely(zdv==0))if(jt->jerr!=0)R 0; ASSERTNAN1(DAV(z),AN(z)) NAN1;   // NaN error picked up in the routine sets result=0
   R z;  // Return the value if valid
 
  outofresultcvti:
   {((D*)jt->shapesink)[0]=adv, ((D*)jt->shapesink)[1]=wdv; NAN0; zdv=bindd(((D*)jt->shapesink)[0],((D*)jt->shapesink)[1]); }
   if(zdv>=(D)IMIN&&zdv<=(D)IMAX&&jt->jerr!=EVNOCONV){SSSTORE((I)zdv,z,INT,I)}else{SSSTORE(zdv,z,FL,D) if(unlikely(jt->jerr==EVNOCONV))jt->jerr=0;}
-  if(unlikely(zdv==0))if(jt->jerr!=0)R 0; NAN1;   // NaN error picked up in the routine sets result=0
+  if(unlikely(zdv==0))if(jt->jerr!=0)R 0; if(FL&AT(z)){ASSERTNAN1(DAV(z),AN(z))} NAN1;   // NaN error picked up in the routine sets result=0
   R z;  // Return the value if valid, as integer if possible
 
  bitwiseresult:
@@ -1571,9 +1572,10 @@ I jtsumattymesprods(J jt,I it,void *avp, void *wvp,I dplen,I nfro,I nfri,I ndpo,
 #else
   SUMATLOOP(D,D,ONEPRODD)
 #endif
-  if(NANTEST){  // if there was an error, it might be 0 * _ which we will turn to 0.  So rerun, checking for that.
+  if(NANTEST||nantest(zvp,nfro*nfri)){  // if there was an error, it might be 0 * _ which we will turn to 0.  So rerun, checking for that.
    NAN0;
    SUMATLOOP(D,D,D total=0.0; DQ(dplen, D u=*av++; D v=*wv++; if(u&&v)total+=dmul2(u,v);); *zv++=total;)
+   ASSERTNAN1(zvp,nfro*nfri)
    NAN1;
   }
  }else if(it&INT){
@@ -1781,7 +1783,7 @@ DFI2(jtsumattymes1){
    }
   }
  #endif
-  if(unlikely(NANTEST)){ASSERT(fit==1,EVNAN) RETF(jtsumattymes1(jt,a,w,FAV(self)->fgh[0]))}  // !.1 cannot recover from NaN (which can come from infinities).  Revert !.0 to uncompensated case
+  if(unlikely(NANTEST||nantest(DAV(z),AN(z)))){ASSERT(fit==1,EVNAN) RETF(jtsumattymes1(jt,a,w,FAV(self)->fgh[0]))}  // !.1 cannot recover from NaN (which can come from infinities).  Revert !.0 to uncompensated case
  } 
  RETF(z);
 }

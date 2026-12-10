@@ -130,7 +130,7 @@ AHDRS(plussfxD,D,D){I i;
    DQ(n-1, D *y=z; z-=d; x-=d; plusDD(~d,z,x,y,0,jt););
   }
  }
- R NANTEST?EVNAN:EVOK;
+ R (NANTEST||nantest(z,m*d*n))?EVNAN:EVOK;
 }
 SUFFIXNAN( plussfxZ, Z, Z, zplus, plusZZ )
 SUFFIXPFX( plussfxX, X, X, xplus, plusXX, HDR1JERR; )

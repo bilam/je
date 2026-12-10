@@ -17,6 +17,7 @@ env:
  OPTL: -O2
  OPTLD: -O2
  NO_UNDEFINED: 1
+ NO_NAN: 0
  _MEMAUDIT: 0
  AUDITEXECRESULTS: 0
  USE_OPENMP: 0
@@ -89,6 +90,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -153,6 +155,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -195,6 +198,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -259,6 +263,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -297,6 +302,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -358,6 +364,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -419,6 +426,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -482,6 +490,7 @@ jobs:
       OPTLD: ${{ env.OPTLD }}
 #      OPTLD: -O0
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -549,6 +558,7 @@ jobs:
        export OPTL=${{ env.OPTL }}
        export OPTLD=${{ env.OPTLD }}
        export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
+       export NO_NAN=${{ env.NO_NAN }}
        export _MEMAUDIT=${{ env._MEMAUDIT }}
        export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
        script/buildga.sh raspberry arm64 || exit 1
@@ -619,6 +629,7 @@ jobs:
        export OPTL=${{ env.OPTL }}
        export OPTLD=${{ env.OPTLD }}
        export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
+       export NO_NAN=${{ env.NO_NAN }}
        export _MEMAUDIT=${{ env._MEMAUDIT }}
        export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
        export LIBBACKTRACE=0
@@ -692,6 +703,7 @@ jobs:
        export OPTL=${{ env.OPTL }}
        export OPTLD=${{ env.OPTLD }}
        export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
+       export NO_NAN=${{ env.NO_NAN }}
        export _MEMAUDIT=${{ env._MEMAUDIT }}
        export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
        script/buildga.sh openbsd x86_64 || exit 1
@@ -752,6 +764,7 @@ jobs:
        export OPTL=${{ env.OPTL }}
        export OPTLD=${{ env.OPTLD }}
        export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
+       export NO_NAN=${{ env.NO_NAN }}
        export _MEMAUDIT=${{ env._MEMAUDIT }}
        export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
        script/buildga.sh openbsd arm64 || exit 1
@@ -811,6 +824,7 @@ jobs:
        export OPTL=${{ env.OPTL }}
        export OPTLD=${{ env.OPTLD }}
        export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
+       export NO_NAN=${{ env.NO_NAN }}
        export _MEMAUDIT=${{ env._MEMAUDIT }}
        export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
        script/buildga.sh freebsd x86_64 || exit 1
@@ -871,6 +885,7 @@ jobs:
        export OPTL=${{ env.OPTL }}
        export OPTLD=${{ env.OPTLD }}
        export NO_UNDEFINED=${{ env.NO_UNDEFINED }}
+       export NO_NAN=${{ env.NO_NAN }}
        export _MEMAUDIT=${{ env._MEMAUDIT }}
        export AUDITEXECRESULTS=${{ env.AUDITEXECRESULTS }}
        script/buildga.sh freebsd arm64 || exit 1
@@ -924,6 +939,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -974,6 +990,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: 1
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -1027,6 +1044,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: 1
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -1073,6 +1091,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -1159,6 +1178,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -1246,6 +1266,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -1313,6 +1334,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -1424,6 +1446,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -1496,6 +1519,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -1566,6 +1590,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |
@@ -1636,6 +1661,7 @@ jobs:
       OPTL: ${{ env.OPTL }}
       OPTLD: ${{ env.OPTLD }}
       NO_UNDEFINED: ${{ env.NO_UNDEFINED }}
+      NO_NAN: ${{ env.NO_NAN }}
       _MEMAUDIT: ${{ env._MEMAUDIT }}
       AUDITEXECRESULTS: ${{ env.AUDITEXECRESULTS }}
      run: |

@@ -69,7 +69,7 @@ APFX(powZZ, Z,Z,Z, zpow  ,,HDR1JERR)
 
 
 
-APFX(cirZZ, Z,Z,Z, zcir  ,NAN0;,HDR1JERRNAN)
+APFX(cirZZ, Z,Z,Z, zcir  ,Z*zsav=z;NAN0;,HDR1JERRNANZ)
 
 // Call SLEEF with no checking
 #define TRIGUNLIM(lbl,sleeffn)  {AVXATOMLOOP(1, \
@@ -401,7 +401,7 @@ NAN0;
  case 11: DQ(n,         *z++=0.0;);            break;
  case 12: DQ(n,         *z++=0<=*x++?0.0:PI;); break;
  }
- ASSERTWR(!NANTEST,EVNAN);
+ ASSERTWR(!(NANTEST||nantest(z-n,n)),EVNAN);
  R EVOK;
 }
 
@@ -508,7 +508,7 @@ static I jtcire(J jt,I n,I k,E*z,E*x){E p,t;
  case 11: DQ(n,         z->hi=z->lo=0.0; ++z;)            break;
  case 12: DQ(n,         *z++=0<=x->hi?zeroE:epi; ++x;); break;
  }
- ASSERTWR(!NANTEST,EVNAN);
+ ASSERTWR(!(NANTEST||nantest((D*)z-n,2*n)),EVNAN);
 #endif
  R EVOK;
 }

@@ -73,6 +73,7 @@ static F1(jtdetd){F12IP;D g,h,p,q,*u,*v,*x,*y,z=1.0;I c,d,e,i,j,k,r,*s;
    u=v+c*i;
    if(u[j]){p=u[j]/q; for(k=j+1;k<r;++k)u[k]-=p*x[k];}
  }}
+ ASSERTNAN1((const D*)&z,1)
  NAN1;
  R scf(z);
 }    /* determinant on real     matrix; works in place */
@@ -96,6 +97,7 @@ static F1(jtdetz){F12IP;A t;D g,h;I c,d,e,i,j,k,r,*s;Z p,q,*u,*v,*x,*y,z;
    u=v+c*i;
    if(ZNZ(u[j])){p=zdiv(u[j],q); for(k=j+1;k<r;++k)u[k]=zminus(u[k],ztymes(p,x[k]));}
  }}
+ ASSERTNAN1((const D*)&z,2)
  NAN1; RE(0);
  GAT0(t,CMPX,1,0); ZAV0(t)[0]=z; R t;
 }    /* determinant on complex  matrix; works in place */

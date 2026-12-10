@@ -56,6 +56,7 @@ static F2(jtpdtby){F12IP;A z;B b,*u,*v,*wv;C er=0;I at,m,n,p,t,wt,zk;
               RZ(z=ipprep(a,w,FL,&m,&n,&p)); zk=n*sizeof(D); u=BAV(a); v=wv=BAV(w);
               if(at&B01)PDTBY(D,I,IINC) else PDTXB(D,I,IINC,c=(D)*u++);
  }}
+ if(at&FL){ASSERTNAN1(DAV(z),AN(z))} else if(at&CMPX){ASSERTNAN1((D*)ZAV(z),2*AN(z))}
  NAN1;
  RETF(z);
 }    /* x +/ .* y where x or y (but not both) is Boolean */
@@ -124,7 +125,7 @@ I blockedmmult(J jt,D* av,D* wv,D* zv,I m,I n,I pnom,I pstored,I flgs){
   z00=_mm256_mul_pd(a00,w0); z00=MUL_ACC(z00,a01,w1); z10=_mm256_mul_pd(a10,w0); z10=MUL_ACC(z10,a11,w1);
   if(flgs&FLGWMINUSZ){WMZ(0,0) WMZ(1,0)}  // handle WMINUSZ, used for next-to-last bit of %.
   _mm256_maskstore_pd(zv1,mask,z00);_mm256_maskstore_pd(zv1+n,mask,z10);
-  R 0==NANTEST;  // return 0 if floating-point error
+  R 0==(NANTEST||nantest(zv,m*n));  // return 0 if floating-point error
  }
  // not 2x2
  I wskips=pnom-NPAR*4; wskips=flgs&FLGWUTRI?wskips:0; wskips=wskips<0?0:wskips;  // number of known trailing 0s in w, therefore shortening each dp
@@ -217,7 +218,7 @@ I blockedmmult(J jt,D* av,D* wv,D* zv,I m,I n,I pnom,I pstored,I flgs){
    if(flgs&FLGAUTRI){avtri+=1; av1+=avtri; wvtri+=n; ptri-=1;}
   }while(--mrem);
  }
- R NANTEST==0;  // return with error (0) if any FP error
+ R (NANTEST||nantest(zv,m*n))==0;  // return with error (0) if any FP error
 }
 // cache-blocking code
 // PYXES applicable to AVX2 version only
@@ -519,7 +520,7 @@ static NOINLINE C cachedmmultx(J jt,void *ctx,UI4 ti){ CACHEMMSTATE *pd=ctx;
    flgs&=~(FLGZFIRST|FLGZLAST);  // we have finished a 16x64 cache section.  That touched all the columns of z.  For the remaining sections we must accumulate into the z values.  If this was the last pass, clear that flag too, since we're finished
   }  // end of loop for each 16x64 section of w
  }  // end of loop for each 64-col slice of w
- R unlikely(NANTEST)?EVNAN:0;  // return job semantics, 0=OK
+ R unlikely(NANTEST||nantest(zv,m*n))?EVNAN:0;  // return job semantics, 0=OK
 }
 #endif
 
@@ -712,7 +713,7 @@ I cachedmmult(J jt,D* av,D* wv,D* zv,I m,I n,I p,I flgs){D c[(CACHEHEIGHT+1)*CAC
    }
   }
  }
- R 0==NANTEST;
+ R 0==(NANTEST||nantest(zv,m*n));
 }
 
 #endif
@@ -815,18 +816,19 @@ oflo2:
    }
 #else
    // 32-bit version - old style, converting to float
-  {I smallprob;
+  {I smallprob; int rgemm=0;
    NAN0;
    if(n==1){D* RESTRICT zv; I* RESTRICT av, * RESTRICT wv;
     zv=DAV(z); av=AV(a);
     DQ(m, D tot=0; wv=AV(w); DQ(p, tot+=((D)*av++)*((D)*wv++);) *zv++=tot;)
     smallprob=0;  // Don't compute it again
    }else if(!(smallprob = m*n*(IL)p<1000LL)){  // if small problem, avoid the startup overhead of the matrix version  TUNE
+      rgemm=1;
       mvc(m*n*sizeof(D),DAV(z),MEMSET00LEN,MEMSET00);
       igemm_nn(m,n,p,1,(I*)DAV(a),p,1,(I*)DAV(w),n,1,0,DAV(z),n,1);
    }
    // If there was a floating-point error, retry it the old way in case it was _ * 0
-   if(smallprob||NANTEST){D c,*x,*zv;I*u,*v,*wv;
+   if(smallprob||NANTEST||(rgemm&&hascblas&&cblasnantest(DAV(z),AN(z)))){D c,*x,*zv;I*u,*v,*wv;
     u=AV(a); v=wv=AV(w); zv=DAV(z);
     if(1==n)DQ(m, v=wv; c=0.0; DQ(p, c+=*u++*(D)*v++;); *zv++=c;)
     else for(i=0;i<m;++i,v=wv,zv+=n){
@@ -841,7 +843,7 @@ oflo2:
   }
   break;
  case FLX:
-  {I smallprob;
+  {I smallprob; int rgemm=0;
    // As for INT, handle the cases where n=1 separately, because they are used internally & don't require as much setup as matrix multiply
    NAN0;
    if(n==1){
@@ -942,6 +944,7 @@ oflo2:
        || (0>(bnt=jtblasnt(jt,(D)m*n*p)) && 0<(I)FLOAT16TOFLOAT(JT(jt,dgemm_thres)))){ // test for BLAS
      smallprob=1^cachedmmult(jt,av,wv,zv,m,n,p,flgs);  // run the cached mult; if NaN error, remember that fact
     } else {
+     rgemm=1;
      mvc(m*n*sizeof(D),DAV(z),MEMSET00LEN,MEMSET00);
      dgemm_nn(m,n,p,1.0,av,p,1,wv,n,1,0.0,zv,n,1);
     }
@@ -949,7 +952,7 @@ oflo2:
 #endif
    }
    // If there was a floating-point error, retry it the old way in case it was _ * 0
-   if(smallprob||NANTEST){D c,s,t,*u,*v,*wv,*x,*zv;
+   if(smallprob||NANTEST||(rgemm&&hascblas&&cblasnantest(DAV(z),AN(z)))){D c,s,t,*u,*v,*wv,*x,*zv;
     u=DAV(a); v=wv=DAV(w); zv=DAV(z);
     NAN0;
     if(1==n){DQ(m, v=wv; c=0.0; DQ(p, s=*u++; t=*v++; c+=TYMES(s,t);); *zv++=c;);}
@@ -957,6 +960,7 @@ oflo2:
             x=zv; if(c=*u++){if(INF(c))DQ(n, *x++ =TYMES(*v,c); ++v;)else DQ(n, *x++ =c**v++;);}else{v+=n; DQ(n, *x++=0.0;);}
      DQ(p1, x=zv; if(c=*u++){if(INF(c))DQ(n, *x+++=TYMES(*v,c); ++v;)else DQ(n, *x+++=c**v++;);}else v+=n;);
     }
+    ASSERTNAN1(DAV(z),AN(z))
     NAN1;
    }
   }
@@ -965,6 +969,7 @@ oflo2:
   {NAN0;
    IL probsize = m*n*(IL)p;  // This is proportional to the number of multiply-adds.  We use it to select the implementation
    I smallprob=probsize<1000;  // set if we do the old-fashioned way, possibly after error
+   int rgemm=0;
    if(!smallprob){  // use old-fashioned way if small.  16b3.4 comes though here
     int bnt=0;  // OpenBLAS threads to restore after the product
     if(0>(I)FLOAT16TOFLOAT(JT(jt,zgemm_thres)) || (I)probsize<(I)FLOAT16TOFLOAT(JT(jt,zgemm_thres))
@@ -972,12 +977,13 @@ oflo2:
      smallprob=1^cachedmmult(jt,DAV(a),DAV(w),DAV(z),m,n*2,p*2,SHMSK(AFLAG(a),AFUPPERTRIX-FLGAUTRIX,FLGAUTRI)|SHMSK(AFLAG(w),AFUPPERTRIX-FLGWUTRIX,FLGWUTRI)|FLGCMP);  // Do the fast matrix multiply - complex.  Change widths to widths in D atoms, not complex atoms  TUNE  this is 130x130 times 130x130
     } else {
       // Large problem - start up BLAS
+      rgemm=1;
       mvc(2*m*n*sizeof(D),DAV(z),MEMSET00LEN,MEMSET00);
       zgemm_nn(m,n,p,(dcomplex*)&zone,(dcomplex*)DAV(a),p,1,(dcomplex*)DAV(w),n,1,(dcomplex*)&zzero,(dcomplex*)DAV(z),n,1);
     }
     blasntrestore(bnt);
    }
-   if(smallprob||NANTEST){Z c,*u,*v,*wv,*x,*zv;
+   if(smallprob||NANTEST||(rgemm&&hascblas&&cblasnantest((D*)ZAV(z),2*AN(z)))){Z c,*u,*v,*wv,*x,*zv;
     // There was a floating-point error.  In case it was 0*_ retry old-style
     u=ZAV(a); v=wv=ZAV(w); zv=ZAV(z);
     NAN0;
@@ -986,6 +992,7 @@ oflo2:
             x=zv; c=*u++; DQ(n, x->re =ZRE(c,*v); x->im =ZIM(c,*v); ++x; ++v;);
      DQ(p1, x=zv; c=*u++; DQ(n, x->re+=ZRE(c,*v); x->im+=ZIM(c,*v); ++x; ++v;););
     }
+    ASSERTNAN1((D*)ZAV(z),2*AN(z))
     NAN1;
    }
   }

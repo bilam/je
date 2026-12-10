@@ -36,6 +36,7 @@ static F2(jtpdtspvv){F12IP;A x;D*av,s,t,*wv,z;I i,*u,*u0,*uu,*v,*v0,*vv;P*ap,*wp
   i=*v; while(i>*u&&u<uu)++u; if(u==uu)break;
   if(i==*u){s=av[u-u0]; t=wv[v-v0]; z+=s&&t?s*t:0; ++u; ++v; continue;}
  }
+ ASSERTNAN1((const D*)&z,1)
  NAN1;
  R scf(z);
 }
@@ -161,6 +162,7 @@ static F2(jtpdtspmm){F12IP;A z,zi,zj,zx,zy,*old;D*axv,c,d,*dv,*wxv,*zyv;
     gc3(&zj,&zi,&zx,old);  // these connot be virtual
     zjv=zjv0; k=-1; i=p;
  }}}
+ ASSERTNAN1(DAV(zy),AN(zy))
  NAN1;
  AS(zx)[0]=AN(zx)=AS(zi)[0]=n; AN(zi)=n<<1;
  GASPARSE(z,FL,1,2,AS(a)); AS(z)[1]=AS(w)[1];
