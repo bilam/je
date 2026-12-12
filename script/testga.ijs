@@ -103,7 +103,7 @@ echo _ __ ; <. _ __
 assert. _ __ -: <. _ __
 echo _ __ ; >. _ __
 assert. _ __ -: >. _ __
-if. 0=9!:56'nonan' do.
+if. 0=9!:56'no_nan' do.
  echo (2&^.) _.
  assert. '_.j_.'-:":(2&^.) _.
  echo 3!:0 (2&^.) _.
