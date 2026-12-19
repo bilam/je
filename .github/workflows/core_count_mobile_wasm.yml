@@ -86,25 +86,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Ensure Android NDK & QEMU are available
+      - name: Install QEMU binfmt on ARM64 runner so x86_64 NDK clang can execute
+        if: runner.arch == 'ARM64'
         run: |
-          if [ "$(uname -m)" = "aarch64" ]; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends unzip curl qemu-user-static
-            mkdir -p "$PWD/tools"
-            curl -fsSL "https://google.com" -o "$PWD/tools/ndk.zip"
-            unzip -q "$PWD/tools/ndk.zip" -d "$PWD/tools"
-            echo "NDK_DIR=$PWD/tools/android-ndk-r27c" >> "$GITHUB_ENV"
-          else
-            NDK_FOUND="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
-            if [ -z "$NDK_FOUND" ] || [ ! -d "$NDK_FOUND" ]; then
-              NDK_FOUND=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
-            fi
-            echo "NDK_DIR=$NDK_FOUND" >> "$GITHUB_ENV"
-          fi
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user-static
+
+      - name: Setup Android NDK on ARM64 runner
+        if: runner.arch == 'ARM64'
+        uses: nttld/setup-android-ndk@v1
+        with:
+          ndk-version: r27c
 
       - name: Compile and run static Android binary (${{ matrix.abi }})
         run: |
+          NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
+          if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
+            NDK_DIR=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+          fi
+          echo "Using Android NDK at: $NDK_DIR"
+
           CC="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.triple }}-clang"
 
           printf '__thread char _bionic_tls_pad[64] __attribute__((aligned(64), used));\n' > bionic_tls_fix.c
