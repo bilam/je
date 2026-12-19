@@ -86,16 +86,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Android NDK on ARM64 runner via GitHub Releases
+      - name: Install Android NDK on ARM64 runner via Google Repository
         if: runner.arch == 'ARM64'
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends unzip qemu-user-static
+          sudo apt-get install -y --no-install-recommends unzip curl qemu-user-static
           mkdir -p "$PWD/tools"
-          gh release download --repo android/ndk --pattern "android-ndk-r27*-linux.zip" -D "$PWD/tools"
-          unzip -q "$PWD/tools"/android-ndk-r27*-linux.zip -d "$PWD/tools"
+          NDK_ZIP=$(curl -fsSL https://google.com | grep -oE 'android-ndk-r[0-9]+[a-z]?-linux\.zip' | tail -n 1)
+          echo "Downloading $NDK_ZIP..."
+          curl -fsSL "https://google.com" -o "$PWD/tools/ndk.zip"
+          unzip -q "$PWD/tools/ndk.zip" -d "$PWD/tools"
           NDK_FOUND=$(find "$PWD/tools" -maxdepth 1 -type d -name "android-ndk-*" | head -n 1)
           echo "NDK_DIR=$NDK_FOUND" >> "$GITHUB_ENV"
 
