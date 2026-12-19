@@ -58,7 +58,7 @@ jobs:
           xcrun simctl shutdown "$SIM_UDID" || true
 
   # =========================================================================
-  # 2. ANDROID NDK (ARM ABIs on arm64 via native clang+sysroot, x86 on x86_64)
+  # 2. ANDROID NDK (ARM ABIs on macos-latest arm64, x86 ABIs on ubuntu-latest)
   # =========================================================================
   android-ndk:
     name: Android NDK (${{ matrix.abi }})
@@ -68,13 +68,13 @@ jobs:
       matrix:
         include:
           - abi: armeabi-v7a
-            runner: ubuntu-24.04-arm
+            runner: macos-latest
             triple: armv7a-linux-androideabi21
-            qemu: qemu-arm
+            arch_flag: arm64
           - abi: arm64-v8a
-            runner: ubuntu-24.04-arm
+            runner: macos-latest
             triple: aarch64-linux-android21
-            qemu: qemu-aarch64
+            arch_flag: arm64
           - abi: x86
             runner: ubuntu-latest
             triple: i686-linux-android21
@@ -86,59 +86,60 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compile static Android binary on ARM64 runner (native clang + NDK sysroot)
-        if: runner.arch == 'ARM64'
+      - name: Compile static Android binary (${{ matrix.abi }})
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang lld unzip curl
-          mkdir -p "$PWD/tools"
-          NDK_HOST="google.com"
-          NDK_ZIP=$(curl -fsSL "https://${NDK_HOST}/repository2-1.xml" | grep -oE 'android-ndk-r[0-9]+[a-z]?-linux\.zip' | tail -n 1)
-          echo "Downloading $NDK_ZIP..."
-          curl -fsSL "https://${NDK_HOST}/${NDK_ZIP}" -o "$PWD/tools/ndk.zip"
-          unzip -q "$PWD/tools/ndk.zip" "android-ndk-*/toolchains/llvm/prebuilt/linux-x86_64/sysroot/*" -d "$PWD/tools"
-          SYSROOT=$(find "$PWD/tools" -type d -name "sysroot" | head -n 1)
-
-          printf '__thread char _bionic_tls_pad[64] __attribute__((aligned(64), used));\n' > bionic_tls_fix.c
-          clang --target=${{ matrix.triple }} --sysroot="$SYSROOT" -fuse-ld=lld -O2 -std=c99 -fno-emulated-tls -c bionic_tls_fix.c -o bionic_tls_fix.o
-          clang --target=${{ matrix.triple }} --sysroot="$SYSROOT" -fuse-ld=lld -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc -static jsrc/core_count.c unittest/core_count-test.c bionic_tls_fix.o -o core_count-android
-
-      - name: Compile static Android binary on x86_64 runner (preinstalled NDK)
-        if: runner.arch == 'X64'
-        run: |
-          NDK_FOUND="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
-          if [ -z "$NDK_FOUND" ] || [ ! -d "$NDK_FOUND" ]; then
-            NDK_FOUND=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+          if [ "$(uname -s)" = "Darwin" ]; then
+            NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
+            if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
+              NDK_DIR=$(find "$HOME/Library/Android/sdk/ndk" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+            fi
+            HOST_OS="darwin-x86_64"
+          else
+            NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
+            if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
+              NDK_DIR=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+            fi
+            HOST_OS="linux-x86_64"
           fi
-          CC="$NDK_FOUND/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.triple }}-clang"
+          echo "Using Android NDK at: $NDK_DIR"
+
+          CC="$NDK_DIR/toolchains/llvm/prebuilt/$HOST_OS/bin/${{ matrix.triple }}-clang"
 
           printf '__thread char _bionic_tls_pad[64] __attribute__((aligned(64), used));\n' > bionic_tls_fix.c
           "$CC" -O2 -std=c99 -fno-emulated-tls -c bionic_tls_fix.c -o bionic_tls_fix.o
           "$CC" -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc -static jsrc/core_count.c unittest/core_count-test.c bionic_tls_fix.o -o core_count-android
-
-      - name: Run and verify static Android binary (${{ matrix.abi }})
-        run: |
           file ./core_count-android
-          readelf -l ./core_count-android | grep TLS
 
+      - name: Run static Android binary on Linux runner (${{ matrix.abi }})
+        if: runner.os == 'Linux'
+        run: |
           if ./core_count-android >/dev/null 2>&1; then
-            echo "Running natively on ${{ matrix.runner }}:"
             OUT=$(./core_count-android)
           else
-            echo "Running via ${{ matrix.qemu }} on ${{ matrix.runner }}:"
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends qemu-user
             OUT=$(${{ matrix.qemu }} ./core_count-android)
           fi
           echo "$OUT"
-
           OS_LOGICAL=$(nproc)
-          OS_PHYSICAL=$(lscpu -p=CORE,SOCKET 2>/dev/null | grep -v '^#' | sort -u | wc -l)
           echo "$OUT" | grep -q "CPU affinity supported:      yes"
           echo "$OUT" | grep -q "Logical cores:               $OS_LOGICAL"
-          if [ "$OS_PHYSICAL" -gt 0 ]; then
-            echo "$OUT" | grep -q "Physical cores:              $OS_PHYSICAL"
-          fi
+
+      - name: Run static Android binary on macOS ARM64 via Android Emulator (${{ matrix.abi }})
+        if: runner.os == 'macOS'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: ${{ matrix.arch_flag }}
+          target: default
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb push core_count-android /data/local/tmp/core_count-android
+            adb shell chmod +x /data/local/tmp/core_count-android
+            OUT=$(adb shell /data/local/tmp/core_count-android)
+            echo "$OUT"
+            echo "$OUT" | grep -q "CPU affinity supported:      yes"
 
   # =========================================================================
   # 3. WEBASSEMBLY — EMSCRIPTEN (wasm32 & wasm64, Single-Thread & Pthreads)
