@@ -1,0 +1,234 @@
+name: Core Count CI (Mobile & WebAssembly)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  # =========================================================================
+  # 1. iPhone iOS Device & iPhone Simulator (arm64 & x86_64)
+  # =========================================================================
+  ios:
+    name: iOS (${{ matrix.platform }} / ${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: iphoneos
+            arch: arm64
+            target: arm64-apple-ios15.0
+            runner: macos-latest
+            run_sim: false
+          - platform: iphonesimulator
+            arch: arm64
+            target: arm64-apple-ios15.0-simulator
+            runner: macos-latest
+            run_sim: true
+          - platform: iphonesimulator
+            arch: x86_64
+            target: x86_64-apple-ios15.0-simulator
+            runner: macos-15-intel
+            run_sim: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile plain C for ${{ matrix.platform }} (${{ matrix.arch }}) via core_count-makefile
+        run: |
+          SDK_PATH=$(xcrun --sdk ${{ matrix.platform }} --show-sdk-path)
+          CLANG_PATH=$(xcrun --sdk ${{ matrix.platform }} --find clang)
+          make -C unittest -f core_count-makefile \
+            CC="$CLANG_PATH" \
+            CFLAGS="-isysroot $SDK_PATH -target ${{ matrix.target }} -O2 -Wall -Wextra -Werror -std=c99 -I../jsrc" \
+            TARGET=core_count-test
+          file ./unittest/core_count-test
+          otool -l ./unittest/core_count-test | grep -A 4 LC_BUILD_VERSION
+
+      - name: Run binary inside iPhone Simulator sandbox (xcrun simctl spawn)
+        if: matrix.run_sim == true
+        run: |
+          SIM_UDID=$(xcrun simctl list devices available | grep -E "iPhone " | head -n 1 | grep -oE "[0-9A-Fa-f-]{36}")
+          xcrun simctl boot "$SIM_UDID" || true
+          OUT=$(xcrun simctl spawn "$SIM_UDID" "$PWD/unittest/core_count-test")
+          echo "$OUT"
+          echo "$OUT" | grep -q "CPU affinity supported:      no"
+          xcrun simctl shutdown "$SIM_UDID" || true
+
+  # =========================================================================
+  # 2. ANDROID NDK (Single Job: ARM ABIs on arm64, x86 ABIs on x86_64)
+  # =========================================================================
+  android-ndk:
+    name: Android NDK (${{ matrix.abi }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: armeabi-v7a
+            runner: ubuntu-24.04-arm
+            triple: armv7a-linux-androideabi21
+            qemu: qemu-arm
+          - abi: arm64-v8a
+            runner: ubuntu-24.04-arm
+            triple: aarch64-linux-android21
+            qemu: qemu-aarch64
+          - abi: x86
+            runner: ubuntu-latest
+            triple: i686-linux-android21
+            qemu: qemu-i386
+          - abi: x86_64
+            runner: ubuntu-latest
+            triple: x86_64-linux-android21
+            qemu: qemu-x86_64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure Android NDK & QEMU are available
+        run: |
+          if [ "$(uname -m)" = "aarch64" ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends unzip curl qemu-user-static
+            mkdir -p "$PWD/tools"
+            curl -fsSL "https://google.com" -o "$PWD/tools/ndk.zip"
+            unzip -q "$PWD/tools/ndk.zip" -d "$PWD/tools"
+            echo "NDK_DIR=$PWD/tools/android-ndk-r27c" >> "$GITHUB_ENV"
+          else
+            NDK_FOUND="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
+            if [ -z "$NDK_FOUND" ] || [ ! -d "$NDK_FOUND" ]; then
+              NDK_FOUND=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+            fi
+            echo "NDK_DIR=$NDK_FOUND" >> "$GITHUB_ENV"
+          fi
+
+      - name: Compile and run static Android binary (${{ matrix.abi }})
+        run: |
+          CC="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.triple }}-clang"
+
+          printf '__thread char _bionic_tls_pad[64] __attribute__((aligned(64), used));\n' > bionic_tls_fix.c
+          "$CC" -O2 -std=c99 -fno-emulated-tls -c bionic_tls_fix.c -o bionic_tls_fix.o
+
+          "$CC" -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc -static jsrc/core_count.c unittest/core_count-test.c bionic_tls_fix.o -o core_count-android
+          file ./core_count-android
+          readelf -l ./core_count-android | grep TLS
+
+          if ./core_count-android >/dev/null 2>&1; then
+            echo "Running natively on ${{ matrix.runner }}:"
+            OUT=$(./core_count-android)
+          else
+            echo "Running via ${{ matrix.qemu }} on ${{ matrix.runner }}:"
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends qemu-user
+            OUT=$(${{ matrix.qemu }} ./core_count-android)
+          fi
+          echo "$OUT"
+
+          OS_LOGICAL=$(nproc)
+          OS_PHYSICAL=$(lscpu -p=CORE,SOCKET 2>/dev/null | grep -v '^#' | sort -u | wc -l)
+          echo "$OUT" | grep -q "CPU affinity supported:      yes"
+          echo "$OUT" | grep -q "Logical cores:               $OS_LOGICAL"
+          if [ "$OS_PHYSICAL" -gt 0 ]; then
+            echo "$OUT" | grep -q "Physical cores:              $OS_PHYSICAL"
+          fi
+
+  # =========================================================================
+  # 3. WEBASSEMBLY — EMSCRIPTEN (wasm32 & wasm64, Single-Thread & Pthreads)
+  # =========================================================================
+  wasm-emscripten:
+    name: WebAssembly Emscripten (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: wasm32-single-thread
+            flags: ""
+          - mode: wasm32-pthreads
+            flags: "-pthread -sPTHREAD_POOL_SIZE=2"
+          - mode: wasm64-single-thread
+            flags: "-m64"
+          - mode: wasm64-pthreads
+            flags: "-m64 -pthread -sPTHREAD_POOL_SIZE=2"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Emscripten SDK
+        uses: mymindstorm/setup-emsdk@v14
+
+      - name: Compile plain C and run Wasm under Node.js (${{ matrix.mode }})
+        run: |
+          emcc -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc ${{ matrix.flags }} jsrc/core_count.c unittest/core_count-test.c -o core_count_wasm.js
+          OUT=$(node core_count_wasm.js)
+          echo "$OUT"
+          echo "$OUT" | grep -q "CPU affinity supported:      no"
+
+  # =========================================================================
+  # 4. WEBASSEMBLY — WASI (wasi-sdk + wasmtime)
+  # =========================================================================
+  wasm-wasi:
+    name: WebAssembly WASI (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: wasm32-wasip1
+            cflags: "--target=wasm32-wasip1"
+            is_threads: false
+            link: true
+          - target: wasm32-wasip1-threads
+            cflags: "--target=wasm32-wasip1-threads -pthread"
+            is_threads: true
+            link: true
+          - target: wasm64-wasip1-compile-only
+            cflags: "--target=wasm64-wasip1"
+            is_threads: false
+            link: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install wasi-sdk and wasmtime via GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$PWD/tools"
+
+          gh release download --repo WebAssembly/wasi-sdk --pattern "wasi-sdk-*-x86_64-linux.tar.gz" -D "$PWD/tools"
+          tar -xzf "$PWD/tools"/wasi-sdk-*-x86_64-linux.tar.gz -C "$PWD/tools"
+          WASI_DIR=$(find "$PWD/tools" -maxdepth 1 -type d -name "wasi-sdk-*" | head -n 1)
+          echo "$WASI_DIR/bin" >> "$GITHUB_PATH"
+          echo "WASI_SYSROOT=$WASI_DIR/share/wasi-sysroot" >> "$GITHUB_ENV"
+
+          gh release download --repo bytecodealliance/wasmtime --pattern "wasmtime-v*-x86_64-linux.tar.xz" -D "$PWD/tools"
+          tar -xJf "$PWD/tools"/wasmtime-v*-x86_64-linux.tar.xz -C "$PWD/tools"
+          WASMTIME_DIR=$(find "$PWD/tools" -maxdepth 1 -type d -name "wasmtime-v*" | head -n 1)
+          echo "$WASMTIME_DIR" >> "$GITHUB_PATH"
+
+      - name: Compile plain C and run WASI module (${{ matrix.target }})
+        if: matrix.link == true
+        run: |
+          clang --sysroot="$WASI_SYSROOT" ${{ matrix.cflags }} -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc jsrc/core_count.c unittest/core_count-test.c -o core_count_wasi.wasm
+          WT_FLAGS=""
+          if [ "${{ matrix.is_threads }}" = "true" ]; then
+            HELP_W=$(wasmtime run -W help 2>&1 || wasmtime run --help 2>&1 || true)
+            if echo "$HELP_W" | grep -q "shared-memory"; then
+              WT_FLAGS="$WT_FLAGS -W shared-memory=y"
+            fi
+            if echo "$HELP_W" | grep -q "threads"; then
+              WT_FLAGS="$WT_FLAGS -W threads=y"
+            fi
+          fi
+          OUT=$(wasmtime run $WT_FLAGS core_count_wasi.wasm)
+          echo "$OUT"
+          echo "$OUT" | grep -q "CPU affinity supported:      no"
+          echo "$OUT" | grep -q "Logical cores:               1"
+          echo "$OUT" | grep -q "Physical cores:              1"
+
+      - name: Verify wasm64-wasip1 object compilation
+        if: matrix.link == false
+        run: |
+          clang --sysroot="$WASI_SYSROOT" -isystem "$WASI_SYSROOT/include/wasm32-wasip1" ${{ matrix.cflags }} -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc -c jsrc/core_count.c -o core_count_wasm64.o
+          file core_count_wasm64.o
+
