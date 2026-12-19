@@ -320,50 +320,10 @@ jobs:
           xcrun simctl shutdown "$SIM_UDID" || true
 
   # =========================================================================
-  # 7. ANDROID NDK (Build on x86_64 NDK, Run ARM on arm64 & x86 on x86_64)
+  # 7. ANDROID NDK (Single Job: ARM ABIs on arm64, x86 ABIs on x86_64)
   # =========================================================================
-  android-build:
-    name: Android NDK Build (${{ matrix.abi }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - abi: armeabi-v7a
-            triple: armv7a-linux-androideabi21
-          - abi: arm64-v8a
-            triple: aarch64-linux-android21
-          - abi: x86
-            triple: i686-linux-android21
-          - abi: x86_64
-            triple: x86_64-linux-android21
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Compile static plain C binary for ${{ matrix.abi }}
-        run: |
-          NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
-          if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
-            NDK_DIR=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
-          fi
-          CC="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.triple }}-clang"
-
-          printf '__thread char _bionic_tls_pad[64] __attribute__((aligned(64), used));\n' > bionic_tls_fix.c
-          "$CC" -O2 -std=c99 -fno-emulated-tls -c bionic_tls_fix.c -o bionic_tls_fix.o
-
-          "$CC" -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc -static jsrc/core_count.c unittest/core_count-test.c bionic_tls_fix.o -o core_count-android-${{ matrix.abi }}
-          file ./core_count-android-${{ matrix.abi }}
-          readelf -l ./core_count-android-${{ matrix.abi }} | grep TLS
-
-      - name: Upload Android binary (${{ matrix.abi }})
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-${{ matrix.abi }}
-          path: core_count-android-${{ matrix.abi }}
-
-  android-test:
-    name: Android NDK Run (${{ matrix.abi }} on ${{ matrix.runner }})
-    needs: android-build
+  android-ndk:
+    name: Android NDK (${{ matrix.abi }})
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -371,34 +331,59 @@ jobs:
         include:
           - abi: armeabi-v7a
             runner: ubuntu-24.04-arm
+            triple: armv7a-linux-androideabi21
             qemu: qemu-arm
           - abi: arm64-v8a
             runner: ubuntu-24.04-arm
+            triple: aarch64-linux-android21
             qemu: qemu-aarch64
           - abi: x86
             runner: ubuntu-latest
+            triple: i686-linux-android21
             qemu: qemu-i386
           - abi: x86_64
             runner: ubuntu-latest
+            triple: x86_64-linux-android21
             qemu: qemu-x86_64
     steps:
-      - name: Download Android binary (${{ matrix.abi }})
-        uses: actions/download-artifact@v4
-        with:
-          name: android-${{ matrix.abi }}
+      - uses: actions/checkout@v4
 
-      - name: Run static Android binary (native on matching arch, QEMU fallback for 32-bit)
+      - name: Ensure Android NDK & QEMU are available
         run: |
-          BIN="./core_count-android-${{ matrix.abi }}"
-          chmod +x "$BIN"
-          if "$BIN" >/dev/null 2>&1; then
+          if [ "$(uname -m)" = "aarch64" ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends unzip curl qemu-user-static
+            mkdir -p "$PWD/tools"
+            curl -fsSL "https://google.com" -o "$PWD/tools/ndk.zip"
+            unzip -q "$PWD/tools/ndk.zip" -d "$PWD/tools"
+            echo "NDK_DIR=$PWD/tools/android-ndk-r27c" >> "$GITHUB_ENV"
+          else
+            NDK_FOUND="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
+            if [ -z "$NDK_FOUND" ] || [ ! -d "$NDK_FOUND" ]; then
+              NDK_FOUND=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+            fi
+            echo "NDK_DIR=$NDK_FOUND" >> "$GITHUB_ENV"
+          fi
+
+      - name: Compile and run static Android binary (${{ matrix.abi }})
+        run: |
+          CC="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.triple }}-clang"
+
+          printf '__thread char _bionic_tls_pad[64] __attribute__((aligned(64), used));\n' > bionic_tls_fix.c
+          "$CC" -O2 -std=c99 -fno-emulated-tls -c bionic_tls_fix.c -o bionic_tls_fix.o
+
+          "$CC" -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc -static jsrc/core_count.c unittest/core_count-test.c bionic_tls_fix.o -o core_count-android
+          file ./core_count-android
+          readelf -l ./core_count-android | grep TLS
+
+          if ./core_count-android >/dev/null 2>&1; then
             echo "Running natively on ${{ matrix.runner }}:"
-            OUT=$("$BIN")
+            OUT=$(./core_count-android)
           else
             echo "Running via ${{ matrix.qemu }} on ${{ matrix.runner }}:"
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends qemu-user
-            OUT=$(${{ matrix.qemu }} "$BIN")
+            OUT=$(${{ matrix.qemu }} ./core_count-android)
           fi
           echo "$OUT"
 
