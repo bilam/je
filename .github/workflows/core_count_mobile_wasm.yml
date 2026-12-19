@@ -70,11 +70,11 @@ jobs:
           - abi: armeabi-v7a
             runner: macos-latest
             triple: armv7a-linux-androideabi21
-            arch_flag: arm64
+            arch_flag: arm64-v8a
           - abi: arm64-v8a
             runner: macos-latest
             triple: aarch64-linux-android21
-            arch_flag: arm64
+            arch_flag: arm64-v8a
           - abi: x86
             runner: ubuntu-latest
             triple: i686-linux-android21
