@@ -58,88 +58,61 @@ jobs:
           xcrun simctl shutdown "$SIM_UDID" || true
 
   # =========================================================================
-  # 2. ANDROID NDK (ARM ABIs on macos-latest arm64, x86 ABIs on ubuntu-latest)
+  # 2. ANDROID NDK (armeabi-v7a, arm64-v8a, x86, x86_64 on ubuntu-latest)
   # =========================================================================
   android-ndk:
     name: Android NDK (${{ matrix.abi }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
           - abi: armeabi-v7a
-            runner: macos-latest
             triple: armv7a-linux-androideabi21
-            arch_flag: arm64-v8a
+            qemu: qemu-arm
           - abi: arm64-v8a
-            runner: macos-latest
             triple: aarch64-linux-android21
-            arch_flag: arm64-v8a
+            qemu: qemu-aarch64
           - abi: x86
-            runner: ubuntu-latest
             triple: i686-linux-android21
             qemu: qemu-i386
           - abi: x86_64
-            runner: ubuntu-latest
             triple: x86_64-linux-android21
             qemu: qemu-x86_64
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compile static Android binary (${{ matrix.abi }})
+      - name: Locate Android NDK and compile static plain C binary (${{ matrix.abi }})
         run: |
-          if [ "$(uname -s)" = "Darwin" ]; then
-            NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
-            if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
-              NDK_DIR=$(find "$HOME/Library/Android/sdk/ndk" -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
-            fi
-            HOST_OS="darwin-x86_64"
-          else
-            NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
-            if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
-              NDK_DIR=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
-            fi
-            HOST_OS="linux-x86_64"
+          NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
+          if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
+            NDK_DIR=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
           fi
           echo "Using Android NDK at: $NDK_DIR"
 
-          CC="$NDK_DIR/toolchains/llvm/prebuilt/$HOST_OS/bin/${{ matrix.triple }}-clang"
+          CC="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.triple }}-clang"
 
           printf '__thread char _bionic_tls_pad[64] __attribute__((aligned(64), used));\n' > bionic_tls_fix.c
           "$CC" -O2 -std=c99 -fno-emulated-tls -c bionic_tls_fix.c -o bionic_tls_fix.o
+
           "$CC" -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc -static jsrc/core_count.c unittest/core_count-test.c bionic_tls_fix.o -o core_count-android
           file ./core_count-android
+          readelf -l ./core_count-android | grep TLS
 
-      - name: Run static Android binary on Linux runner (${{ matrix.abi }})
-        if: runner.os == 'Linux'
+      - name: Run static Android binary under QEMU user-mode (${{ matrix.abi }})
         run: |
-          if ./core_count-android >/dev/null 2>&1; then
-            OUT=$(./core_count-android)
-          else
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends qemu-user
-            OUT=$(${{ matrix.qemu }} ./core_count-android)
-          fi
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user
+          OUT=$(${{ matrix.qemu }} ./core_count-android)
           echo "$OUT"
+
           OS_LOGICAL=$(nproc)
+          OS_PHYSICAL=$(lscpu -p=CORE,SOCKET 2>/dev/null | grep -v '^#' | sort -u | wc -l)
           echo "$OUT" | grep -q "CPU affinity supported:      yes"
           echo "$OUT" | grep -q "Logical cores:               $OS_LOGICAL"
-
-      - name: Run static Android binary on macOS ARM64 via Android Emulator (${{ matrix.abi }})
-        if: runner.os == 'macOS'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: ${{ matrix.arch_flag }}
-          target: default
-          profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            adb push core_count-android /data/local/tmp/core_count-android
-            adb shell chmod +x /data/local/tmp/core_count-android
-            OUT=$(adb shell /data/local/tmp/core_count-android)
-            echo "$OUT"
-            echo "$OUT" | grep -q "CPU affinity supported:      yes"
+          if [ "$OS_PHYSICAL" -gt 0 ]; then
+            echo "$OUT" | grep -q "Physical cores:              $OS_PHYSICAL"
+          fi
 
   # =========================================================================
   # 3. WEBASSEMBLY — EMSCRIPTEN (wasm32 & wasm64, Single-Thread & Pthreads)
