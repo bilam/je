@@ -58,7 +58,7 @@ jobs:
           xcrun simctl shutdown "$SIM_UDID" || true
 
   # =========================================================================
-  # 2. ANDROID NDK (Single Job: ARM ABIs on arm64, x86 ABIs on x86_64)
+  # 2. ANDROID NDK (ARM ABIs on arm64 via native clang+sysroot, x86 on x86_64)
   # =========================================================================
   android-ndk:
     name: Android NDK (${{ matrix.abi }})
@@ -86,37 +86,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Android NDK on ARM64 runner via Google Repository
+      - name: Compile static Android binary on ARM64 runner (native clang + NDK sysroot)
         if: runner.arch == 'ARM64'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends unzip curl qemu-user-static
+          sudo apt-get install -y --no-install-recommends clang lld unzip curl
           mkdir -p "$PWD/tools"
-          NDK_ZIP=$(curl -fsSL https://google.com | grep -oE 'android-ndk-r[0-9]+[a-z]?-linux\.zip' | tail -n 1)
+          NDK_HOST="google.com"
+          NDK_ZIP=$(curl -fsSL "https://${NDK_HOST}/repository2-1.xml" | grep -oE 'android-ndk-r[0-9]+[a-z]?-linux\.zip' | tail -n 1)
           echo "Downloading $NDK_ZIP..."
-          curl -fsSL "https://google.com" -o "$PWD/tools/ndk.zip"
-          unzip -q "$PWD/tools/ndk.zip" -d "$PWD/tools"
-          NDK_FOUND=$(find "$PWD/tools" -maxdepth 1 -type d -name "android-ndk-*" | head -n 1)
-          echo "NDK_DIR=$NDK_FOUND" >> "$GITHUB_ENV"
+          curl -fsSL "https://${NDK_HOST}/${NDK_ZIP}" -o "$PWD/tools/ndk.zip"
+          unzip -q "$PWD/tools/ndk.zip" "android-ndk-*/toolchains/llvm/prebuilt/linux-x86_64/sysroot/*" -d "$PWD/tools"
+          SYSROOT=$(find "$PWD/tools" -type d -name "sysroot" | head -n 1)
 
-      - name: Locate preinstalled Android NDK on x86_64 runner
+          printf '__thread char _bionic_tls_pad[64] __attribute__((aligned(64), used));\n' > bionic_tls_fix.c
+          clang --target=${{ matrix.triple }} --sysroot="$SYSROOT" -fuse-ld=lld -O2 -std=c99 -fno-emulated-tls -c bionic_tls_fix.c -o bionic_tls_fix.o
+          clang --target=${{ matrix.triple }} --sysroot="$SYSROOT" -fuse-ld=lld -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc -static jsrc/core_count.c unittest/core_count-test.c bionic_tls_fix.o -o core_count-android
+
+      - name: Compile static Android binary on x86_64 runner (preinstalled NDK)
         if: runner.arch == 'X64'
         run: |
           NDK_FOUND="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
           if [ -z "$NDK_FOUND" ] || [ ! -d "$NDK_FOUND" ]; then
             NDK_FOUND=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
           fi
-          echo "NDK_DIR=$NDK_FOUND" >> "$GITHUB_ENV"
-
-      - name: Compile and run static Android binary (${{ matrix.abi }})
-        run: |
-          echo "Using Android NDK at: $NDK_DIR"
-          CC="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.triple }}-clang"
+          CC="$NDK_FOUND/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.triple }}-clang"
 
           printf '__thread char _bionic_tls_pad[64] __attribute__((aligned(64), used));\n' > bionic_tls_fix.c
           "$CC" -O2 -std=c99 -fno-emulated-tls -c bionic_tls_fix.c -o bionic_tls_fix.o
-
           "$CC" -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc -static jsrc/core_count.c unittest/core_count-test.c bionic_tls_fix.o -o core_count-android
+
+      - name: Run and verify static Android binary (${{ matrix.abi }})
+        run: |
           file ./core_count-android
           readelf -l ./core_count-android | grep TLS
 
