@@ -7,9 +7,15 @@ all: $(TARGET)
 $(TARGET): ../jsrc/core_count.c core_count-test.c ../jsrc/core_count.h
 	$(CC) $(CFLAGS) ../jsrc/core_count.c core_count-test.c -o $(TARGET)
 
+test: $(TARGET)
+	./$(TARGET)
+
 clean:
 	rm -f $(TARGET) $(TARGET).exe \
+	      core_count-test-c99 core_count-test-c11 \
+	      core_count-test-c99.exe core_count-test-c11.exe \
 	      core_count.o core_count-test.o \
 	      core_count_wasm.js core_count_wasm.wasm core_count_wasi.wasm
 
-.PHONY: all clean
+.PHONY: all test clean
+

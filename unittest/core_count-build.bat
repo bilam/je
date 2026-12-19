@@ -1,6 +1,12 @@
 @echo off
 setlocal
 
+if /i "%~1"=="clean" (
+    del /f /q core_count-test.exe core_count.obj core_count-test.obj core_count.o core_count-test.o 2>nul
+    echo Cleaned build artifacts.
+    exit /b 0
+)
+
 where cl >nul 2>nul
 if %errorlevel%==0 (
     echo Building with MSVC cl...
@@ -28,3 +34,10 @@ exit /b 1
 :done
 if %errorlevel% neq 0 exit /b %errorlevel%
 echo Built core_count-test.exe successfully.
+
+if /i "%~1"=="test" (
+    echo Running core_count-test.exe...
+    .\core_count-test.exe
+    exit /b %errorlevel%
+)
+
