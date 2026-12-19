@@ -320,10 +320,10 @@ jobs:
           xcrun simctl shutdown "$SIM_UDID" || true
 
   # =========================================================================
-  # 7. ANDROID NDK (armeabi-v7a, arm64-v8a, x86, x86_64)
+  # 7. ANDROID NDK (Build on x86_64 NDK, Run ARM on arm64 & x86 on x86_64)
   # =========================================================================
-  android-ndk:
-    name: Android NDK (${{ matrix.abi }})
+  android-build:
+    name: Android NDK Build (${{ matrix.abi }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -331,20 +331,16 @@ jobs:
         include:
           - abi: armeabi-v7a
             triple: armv7a-linux-androideabi21
-            qemu: qemu-arm
           - abi: arm64-v8a
             triple: aarch64-linux-android21
-            qemu: qemu-aarch64
           - abi: x86
             triple: i686-linux-android21
-            qemu: qemu-i386
           - abi: x86_64
             triple: x86_64-linux-android21
-            qemu: qemu-x86_64
     steps:
       - uses: actions/checkout@v4
 
-      - name: Locate Android NDK and compile static plain C binary
+      - name: Compile static plain C binary for ${{ matrix.abi }}
         run: |
           NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
           if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
@@ -355,15 +351,64 @@ jobs:
           printf '__thread char _bionic_tls_pad[64] __attribute__((aligned(64), used));\n' > bionic_tls_fix.c
           "$CC" -O2 -std=c99 -fno-emulated-tls -c bionic_tls_fix.c -o bionic_tls_fix.o
 
-          "$CC" -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc -static jsrc/core_count.c unittest/core_count-test.c bionic_tls_fix.o -o core_count-android
-          file ./core_count-android
-          readelf -l ./core_count-android | grep TLS
+          "$CC" -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc -static jsrc/core_count.c unittest/core_count-test.c bionic_tls_fix.o -o core_count-android-${{ matrix.abi }}
+          file ./core_count-android-${{ matrix.abi }}
+          readelf -l ./core_count-android-${{ matrix.abi }} | grep TLS
 
-      - name: Run static Android binary under QEMU user-mode sandbox
+      - name: Upload Android binary (${{ matrix.abi }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ matrix.abi }}
+          path: core_count-android-${{ matrix.abi }}
+
+  android-test:
+    name: Android NDK Run (${{ matrix.abi }} on ${{ matrix.runner }})
+    needs: android-build
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: armeabi-v7a
+            runner: ubuntu-24.04-arm
+            qemu: qemu-arm
+          - abi: arm64-v8a
+            runner: ubuntu-24.04-arm
+            qemu: qemu-aarch64
+          - abi: x86
+            runner: ubuntu-latest
+            qemu: qemu-i386
+          - abi: x86_64
+            runner: ubuntu-latest
+            qemu: qemu-x86_64
+    steps:
+      - name: Download Android binary (${{ matrix.abi }})
+        uses: actions/download-artifact@v4
+        with:
+          name: android-${{ matrix.abi }}
+
+      - name: Run static Android binary (native on matching arch, QEMU fallback for 32-bit)
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-user
-          ${{ matrix.qemu }} ./core_count-android
+          BIN="./core_count-android-${{ matrix.abi }}"
+          chmod +x "$BIN"
+          if "$BIN" >/dev/null 2>&1; then
+            echo "Running natively on ${{ matrix.runner }}:"
+            OUT=$("$BIN")
+          else
+            echo "Running via ${{ matrix.qemu }} on ${{ matrix.runner }}:"
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends qemu-user
+            OUT=$(${{ matrix.qemu }} "$BIN")
+          fi
+          echo "$OUT"
+
+          OS_LOGICAL=$(nproc)
+          OS_PHYSICAL=$(lscpu -p=CORE,SOCKET 2>/dev/null | grep -v '^#' | sort -u | wc -l)
+          echo "$OUT" | grep -q "CPU affinity supported:      yes"
+          echo "$OUT" | grep -q "Logical cores:               $OS_LOGICAL"
+          if [ "$OS_PHYSICAL" -gt 0 ]; then
+            echo "$OUT" | grep -q "Physical cores:              $OS_PHYSICAL"
+          fi
 
   # =========================================================================
   # 8. WEBASSEMBLY — EMSCRIPTEN (wasm32 & wasm64, Single-Thread & Pthreads)
