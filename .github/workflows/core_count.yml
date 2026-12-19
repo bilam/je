@@ -1,0 +1,472 @@
+name: Cross-Platform Core Count CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  # =========================================================================
+  # 1. LINUX NATIVE (x86_64 & aarch64)
+  # =========================================================================
+  linux-native:
+    name: Linux Native (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile plain C (C99 & C11)
+        run: |
+          gcc -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc jsrc/core_count.c unittest/core_count_test.c -o core_count_c99
+          gcc -O2 -Wall -Wextra -Werror -std=c11 -Ijsrc jsrc/core_count.c unittest/core_count_test.c -o core_count_c11
+
+      - name: Run and verify affinity mask (taskset)
+        run: |
+          ./core_count_c99
+          ./core_count_c11
+          echo "--- Testing taskset -c 0 ---"
+          OUT=$(taskset -c 0 ./core_count_c99)
+          echo "$OUT"
+          echo "$OUT" | grep -q "CPU affinity supported:      yes"
+          echo "$OUT" | grep -q "Logical cores:               1"
+          echo "$OUT" | grep -q "Physical cores:              1"
+
+  # =========================================================================
+  # 2. LINUX 32-BIT (armhf on ARM64 runner with native-or-QEMU, i686 on x64)
+  # =========================================================================
+  linux-32bit:
+    name: Linux 32-bit (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: armv7-armhf
+            runner: ubuntu-24.04-arm
+            cc: arm-linux-gnueabihf-gcc
+            pkg: gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user
+            qemu: qemu-arm -L /usr/arm-linux-gnueabihf
+          - target: x86-i686
+            runner: ubuntu-latest
+            cc: i686-linux-gnu-gcc
+            pkg: gcc-i686-linux-gnu libc6-dev-i386-cross qemu-user
+            qemu: qemu-i386 -L /usr/i686-linux-gnu
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install 32-bit cross-compiler, cross-libc & QEMU fallback
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ${{ matrix.pkg }}
+
+      - name: Cross-compile plain C and run (native if CPU supports 32-bit, else QEMU)
+        run: |
+          ${{ matrix.cc }} -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc jsrc/core_count.c unittest/core_count_test.c -o core_count_32bit
+          file ./core_count_32bit
+
+          if ./core_count_32bit >/dev/null 2>&1; then
+            echo "CPU supports native 32-bit execution; running directly:"
+            ./core_count_32bit
+            taskset -c 0 ./core_count_32bit | grep -q "Logical cores:               1"
+          else
+            echo "CPU lacks native 32-bit EL0/mode; running via QEMU user-mode:"
+            ${{ matrix.qemu }} ./core_count_32bit
+            taskset -c 0 ${{ matrix.qemu }} ./core_count_32bit | grep -q "Logical cores:               1"
+          fi
+
+  # =========================================================================
+  # 3. WINDOWS (MSVC & clang-cl on x64, x86, and Native ARM64)
+  # =========================================================================
+  windows-msvc:
+    name: Windows (${{ matrix.arch }} / ${{ matrix.toolset }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            toolset: msvc
+            runner: windows-latest
+          - arch: x86
+            toolset: msvc
+            runner: windows-latest
+          - arch: arm64
+            toolset: msvc
+            runner: windows-11-arm
+          - arch: x64
+            toolset: clang-cl
+            runner: windows-latest
+          - arch: arm64
+            toolset: clang-cl
+            runner: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSVC environment (${{ matrix.arch }})
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.arch }}
+
+      - name: Compile plain C with MSVC cl (/TC)
+        if: matrix.toolset == 'msvc'
+        shell: cmd
+        run: |
+          cl /nologo /TC /O2 /W4 /WX /Ijsrc jsrc\core_count.c unittest\core_count_test.c /Fe:core_count_test.exe
+
+      - name: Compile plain C with clang-cl (/TC)
+        if: matrix.toolset == 'clang-cl'
+        shell: cmd
+        run: |
+          clang-cl /nologo /TC /O2 /W4 /WX /Ijsrc jsrc\core_count.c unittest\core_count_test.c /Fe:core_count_test.exe
+
+      - name: Run binary and verify affinity masks (${{ matrix.arch }})
+        shell: pwsh
+        run: |
+          $out = .\core_count_test.exe
+          $out
+          if (-not ($out -match "CPU affinity supported:\s+yes")) {
+            throw "Expected CPU affinity supported: yes"
+          }
+
+          $me = Get-Process -Id $PID
+          $origAffinity = $me.ProcessorAffinity
+          try {
+            Write-Host "--- Testing 1-core affinity (mask 0x1) ---"
+            $me.ProcessorAffinity = [IntPtr]1
+            $aff1 = .\core_count_test.exe
+            $aff1
+            if (-not ($aff1 -match "Logical cores:\s+1")) {
+              throw "Expected Logical cores: 1 under 0x1 affinity"
+            }
+
+            if (([int64]$origAffinity -band 3) -eq 3) {
+              Write-Host "--- Testing 2-core affinity (mask 0x3) ---"
+              $me.ProcessorAffinity = [IntPtr]3
+              $aff2 = .\core_count_test.exe
+              $aff2
+              if (-not ($aff2 -match "Logical cores:\s+2")) {
+                throw "Expected Logical cores: 2 under 0x3 affinity"
+              }
+            }
+          } finally {
+            $me.ProcessorAffinity = $origAffinity
+          }
+
+  # =========================================================================
+  # 4. WINDOWS MSYS2 (UCRT64, MINGW64, MINGW32, and CLANGARM64)
+  # =========================================================================
+  windows-msys2:
+    name: Windows MSYS2 (${{ matrix.msystem }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - msystem: UCRT64
+            runner: windows-latest
+          - msystem: MINGW64
+            runner: windows-latest
+          - msystem: MINGW32
+            runner: windows-latest
+          - msystem: CLANGARM64
+            runner: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSYS2 (${{ matrix.msystem }})
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msystem }}
+          pacboy: cc:p
+          update: false
+          suppress-deprecation-warnings: true
+
+      - name: Compile plain C (C99 & C11)
+        shell: msys2 {0}
+        run: |
+          cc -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc jsrc/core_count.c unittest/core_count_test.c -o core_count_msys2_c99.exe
+          cc -O2 -Wall -Wextra -Werror -std=c11 -Ijsrc jsrc/core_count.c unittest/core_count_test.c -o core_count_msys2_c11.exe
+
+      - name: Run MSYS2 binary and verify affinity masks
+        shell: pwsh
+        run: |
+          $out = .\core_count_msys2_c99.exe
+          $out
+          if (-not ($out -match "CPU affinity supported:\s+yes")) {
+            throw "Expected CPU affinity supported: yes"
+          }
+
+          .\core_count_msys2_c11.exe | Out-Null
+
+          $me = Get-Process -Id $PID
+          $origAffinity = $me.ProcessorAffinity
+          try {
+            Write-Host "--- Testing 1-core affinity (mask 0x1, ${{ matrix.msystem }}) ---"
+            $me.ProcessorAffinity = [IntPtr]1
+            $aff1 = .\core_count_msys2_c99.exe
+            $aff1
+            if (-not ($aff1 -match "Logical cores:\s+1")) {
+              throw "Expected Logical cores: 1 under 0x1 affinity"
+            }
+
+            if (([int64]$origAffinity -band 3) -eq 3) {
+              Write-Host "--- Testing 2-core affinity (mask 0x3, ${{ matrix.msystem }}) ---"
+              $me.ProcessorAffinity = [IntPtr]3
+              $aff2 = .\core_count_msys2_c99.exe
+              $aff2
+              if (-not ($aff2 -match "Logical cores:\s+2")) {
+                throw "Expected Logical cores: 2 under 0x3 affinity"
+              }
+            }
+          } finally {
+            $me.ProcessorAffinity = $origAffinity
+          }
+
+  # =========================================================================
+  # 5. macOS (Native Apple Silicon arm64 & Native Intel x86_64)
+  # =========================================================================
+  macos:
+    name: macOS (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-latest
+          - arch: x86_64
+            runner: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile plain C (${{ matrix.arch }})
+        run: |
+          uname -m
+          clang -arch ${{ matrix.arch }} -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc jsrc/core_count.c unittest/core_count_test.c -o core_count_test
+          file ./core_count_test
+
+      - name: Run binary
+        run: |
+          OUT=$(./core_count_test)
+          echo "$OUT"
+          echo "$OUT" | grep -q "CPU affinity supported:      no"
+
+  # =========================================================================
+  # 6. ANDROID NDK (armeabi-v7a, arm64-v8a, x86, x86_64)
+  # =========================================================================
+  android-ndk:
+    name: Android NDK (${{ matrix.abi }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: armeabi-v7a
+            triple: armv7a-linux-androideabi21
+            qemu: qemu-arm
+          - abi: arm64-v8a
+            triple: aarch64-linux-android21
+            qemu: qemu-aarch64
+          - abi: x86
+            triple: i686-linux-android21
+            qemu: qemu-i386
+          - abi: x86_64
+            triple: x86_64-linux-android21
+            qemu: qemu-x86_64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Locate Android NDK and compile static plain C binary
+        run: |
+          NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
+          if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
+            NDK_DIR=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+          fi
+          echo "Using Android NDK at: $NDK_DIR"
+
+          CC="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.triple }}-clang"
+
+          # Emit a real ELF PT_TLS segment with 64-byte alignment (-fno-emulated-tls)
+          # so Bionic's static CRT startup check passes on ARM32 (>=32) and ARM64 (>=64).
+          printf '__thread char _bionic_tls_pad[64] __attribute__((aligned(64), used));\n' > bionic_tls_fix.c
+          "$CC" -O2 -std=c99 -fno-emulated-tls -c bionic_tls_fix.c -o bionic_tls_fix.o
+
+          "$CC" -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc -static jsrc/core_count.c unittest/core_count_test.c bionic_tls_fix.o -o core_count_android
+          file ./core_count_android
+          readelf -l ./core_count_android | grep TLS
+
+      - name: Run static Android binary under QEMU user-mode
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user
+          ${{ matrix.qemu }} ./core_count_android
+
+  # =========================================================================
+  # 7. WEBASSEMBLY — EMSCRIPTEN (wasm32 & wasm64, Single-Thread & Pthreads)
+  # =========================================================================
+  wasm-emscripten:
+    name: WebAssembly Emscripten (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: wasm32-single-thread
+            flags: ""
+          - mode: wasm32-pthreads
+            flags: "-pthread -sPTHREAD_POOL_SIZE=2"
+          - mode: wasm64-single-thread
+            flags: "-m64"
+          - mode: wasm64-pthreads
+            flags: "-m64 -pthread -sPTHREAD_POOL_SIZE=2"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Emscripten SDK
+        uses: mymindstorm/setup-emsdk@v14
+
+      - name: Compile plain C and run Wasm under Node.js (${{ matrix.mode }})
+        run: |
+          emcc -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc ${{ matrix.flags }} jsrc/core_count.c unittest/core_count_test.c -o core_count_wasm.js
+          OUT=$(node core_count_wasm.js)
+          echo "$OUT"
+          echo "$OUT" | grep -q "CPU affinity supported:      no"
+
+  # =========================================================================
+  # 8. WEBASSEMBLY — WASI (wasi-sdk + wasmtime)
+  # =========================================================================
+  wasm-wasi:
+    name: WebAssembly WASI (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: wasm32-wasip1
+            cflags: "--target=wasm32-wasip1"
+            is_threads: false
+            link: true
+          - target: wasm32-wasip1-threads
+            cflags: "--target=wasm32-wasip1-threads -pthread"
+            is_threads: true
+            link: true
+          - target: wasm64-wasip1-compile-only
+            cflags: "--target=wasm64-wasip1"
+            is_threads: false
+            link: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install wasi-sdk and wasmtime via GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$PWD/tools"
+
+          # Download latest wasi-sdk for x86_64-linux
+          gh release download --repo WebAssembly/wasi-sdk --pattern "wasi-sdk-*-x86_64-linux.tar.gz" -D "$PWD/tools"
+          tar -xzf "$PWD/tools"/wasi-sdk-*-x86_64-linux.tar.gz -C "$PWD/tools"
+          WASI_DIR=$(find "$PWD/tools" -maxdepth 1 -type d -name "wasi-sdk-*" | head -n 1)
+          echo "$WASI_DIR/bin" >> "$GITHUB_PATH"
+          echo "WASI_SYSROOT=$WASI_DIR/share/wasi-sysroot" >> "$GITHUB_ENV"
+
+          # Download latest wasmtime for x86_64-linux
+          gh release download --repo bytecodealliance/wasmtime --pattern "wasmtime-v*-x86_64-linux.tar.xz" -D "$PWD/tools"
+          tar -xJf "$PWD/tools"/wasmtime-v*-x86_64-linux.tar.xz -C "$PWD/tools"
+          WASMTIME_DIR=$(find "$PWD/tools" -maxdepth 1 -type d -name "wasmtime-v*" | head -n 1)
+          echo "$WASMTIME_DIR" >> "$GITHUB_PATH"
+
+      - name: Compile plain C and run WASI module (${{ matrix.target }})
+        if: matrix.link == true
+        run: |
+          clang --sysroot="$WASI_SYSROOT" ${{ matrix.cflags }} -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc jsrc/core_count.c unittest/core_count_test.c -o core_count_wasi.wasm
+          WT_FLAGS=""
+          if [ "${{ matrix.is_threads }}" = "true" ]; then
+            HELP_W=$(wasmtime run -W help 2>&1 || wasmtime run --help 2>&1 || true)
+            if echo "$HELP_W" | grep -q "shared-memory"; then
+              WT_FLAGS="$WT_FLAGS -W shared-memory=y"
+            fi
+            if echo "$HELP_W" | grep -q "threads"; then
+              WT_FLAGS="$WT_FLAGS -W threads=y"
+            fi
+          fi
+          echo "Running with wasmtime flags: $WT_FLAGS"
+          OUT=$(wasmtime run $WT_FLAGS core_count_wasi.wasm)
+          echo "$OUT"
+          echo "$OUT" | grep -q "CPU affinity supported:      no"
+          echo "$OUT" | grep -q "Logical cores:               1"
+          echo "$OUT" | grep -q "Physical cores:              1"
+
+      - name: Verify wasm64-wasip1 object compilation
+        if: matrix.link == false
+        run: |
+          clang --sysroot="$WASI_SYSROOT" -isystem "$WASI_SYSROOT/include/wasm32-wasip1" ${{ matrix.cflags }} -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc -c jsrc/core_count.c -o core_count_wasm64.o
+          file core_count_wasm64.o
+
+  # =========================================================================
+  # 9. FREEBSD & OPENBSD (Native KVM on x86_64 & aarch64 Runners)
+  # =========================================================================
+  freebsd:
+    name: FreeBSD (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build plain C and test in FreeBSD (${{ matrix.arch }}) VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          arch: ${{ matrix.arch }}
+          usesh: true
+          run: |
+            uname -m
+            cc -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc jsrc/core_count.c unittest/core_count_test.c -o core_count_test
+            ./core_count_test
+            echo "--- Testing cpuset -l 0 ---"
+            OUT=$(cpuset -l 0 ./core_count_test)
+            echo "$OUT"
+            echo "$OUT" | grep -q "CPU affinity supported:      yes"
+            echo "$OUT" | grep -q "Logical cores:               1"
+
+  openbsd:
+    name: OpenBSD (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build plain C and test in OpenBSD (${{ matrix.arch }}) VM
+        uses: vmactions/openbsd-vm@v1
+        with:
+          arch: ${{ matrix.arch }}
+          usesh: true
+          run: |
+            uname -m
+            cc -O2 -Wall -Wextra -Werror -std=c99 -Ijsrc jsrc/core_count.c unittest/core_count_test.c -o core_count_test
+            OUT=$(./core_count_test)
+            echo "$OUT"
+            echo "$OUT" | grep -q "CPU affinity supported:      no"
