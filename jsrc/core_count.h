@@ -8,7 +8,7 @@
  *   - Windows (32/64-bit x86 and ARM64, including >64-core multi-group systems)
  *   - Linux & Raspberry Pi (32-bit armhf, aarch64, x86, x86_64, >1024 cores)
  *   - Android (armeabi-v7a, arm64-v8a, x86, x86_64)
- *   - macOS (Apple Silicon and Intel)
+ *   - macOS, iOS & iOS Simulator (Apple Silicon and Intel)
  *   - FreeBSD & OpenBSD (x86_64 and aarch64)
  *   - WebAssembly (wasm32 & wasm64 via Emscripten browser/Node.js and standalone WASI)
  */
@@ -72,7 +72,7 @@ typedef struct {
      * Indicates whether the operating system exposes a user-space CPU affinity
      * mask API AND whether querying the current affinity mask succeeded.
      * - `true`: Windows, Linux, Raspberry Pi, Android, FreeBSD (on success).
-     * - `false`: macOS, OpenBSD, WebAssembly (Emscripten/WASI), or fallback paths.
+     * - `false`: macOS, iOS, OpenBSD, WebAssembly (Emscripten/WASI), or fallback paths.
      */
     bool affinity_available;
 } core_count_t;

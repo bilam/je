@@ -1,5 +1,5 @@
 /**
- * @file core_count_test.c
+ * @file core_count-test.c
  * @brief Command-line demonstration and unit test runner for `core_count`.
  */
 

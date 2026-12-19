@@ -17,10 +17,10 @@
  *        with fallback to `cpufreq/cpuinfo_max_freq`.
  *      - Parses cgroup v2 (`/proc/self/cgroup` -> `cpu.max`) and cgroup v1
  *        (`cpu.cfs_quota_us` / `cpu.cfs_period_us`) using integer ceiling math.
- *   3. macOS:
+ *   3. macOS, iOS & iOS Simulator:
  *      - Queries `hw.activecpu`, `hw.physicalcpu`, `hw.nperflevels`,
  *        `hw.perflevel0.physicalcpu`, and `hw.perflevel1.physicalcpu` via `sysctlbyname`.
- *      - Sets `affinity_available = false` (macOS does not expose hard CPU pinning masks).
+ *      - Sets `affinity_available = false` (Apple platforms do not expose hard CPU pinning masks).
  *   4. FreeBSD:
  *      - Queries `cpuset_getaffinity` for the current process (`CPU_WHICH_PID`, `-1`).
  *      - Parses `kern.sched.topology_spec` XML `<group>` `THREAD` masks to count
@@ -457,8 +457,8 @@ core_count_t get_core_count(void) {
 }
 
 /* =========================================================================
- * 3. macOS (Intel & Apple Silicon perflevel0 / perflevel1 sysctls)
- *    Note: macOS does not expose hard CPU pinning masks (affinity_available = false)
+ * 3. macOS, iOS & iOS Simulator (Intel & Apple Silicon perflevel0 / perflevel1)
+ *    Note: Apple OSes do not expose hard CPU pinning masks (affinity_available = false)
  * ========================================================================= */
 #elif defined(__APPLE__)
 #include <sys/types.h>
@@ -466,7 +466,7 @@ core_count_t get_core_count(void) {
 #include <unistd.h>
 
 /**
- * @brief Query an unsigned integer sysctl key by name on macOS.
+ * @brief Query an unsigned integer sysctl key by name on macOS / iOS.
  */
 static unsigned int get_sysctl_uint(const char *name) {
     int val = 0;
@@ -489,7 +489,7 @@ core_count_t get_core_count(void) {
     count.physical = get_sysctl_uint("hw.physicalcpu");
     if (count.physical == 0) count.physical = count.logical;
 
-    /* Apple Silicon exposes perflevel0 (Performance) and perflevel1 (Efficiency) */
+    /* Apple Silicon (Mac & iPhone/iPad) exposes perflevel0 (P-cores) and perflevel1 (E-cores) */
     unsigned int perf_levels = get_sysctl_uint("hw.nperflevels");
     if (perf_levels >= 2) {
         count.p_cores = get_sysctl_uint("hw.perflevel0.physicalcpu");
