@@ -86,26 +86,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install QEMU binfmt on ARM64 runner so x86_64 NDK clang can execute
+      - name: Install Android NDK on ARM64 runner via GitHub Releases
         if: runner.arch == 'ARM64'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-user-static
+          sudo apt-get install -y --no-install-recommends unzip qemu-user-static
+          mkdir -p "$PWD/tools"
+          gh release download --repo android/ndk --pattern "android-ndk-r27*-linux.zip" -D "$PWD/tools"
+          unzip -q "$PWD/tools"/android-ndk-r27*-linux.zip -d "$PWD/tools"
+          NDK_FOUND=$(find "$PWD/tools" -maxdepth 1 -type d -name "android-ndk-*" | head -n 1)
+          echo "NDK_DIR=$NDK_FOUND" >> "$GITHUB_ENV"
 
-      - name: Setup Android NDK on ARM64 runner
-        if: runner.arch == 'ARM64'
-        uses: nttld/setup-android-ndk@v1
-        with:
-          ndk-version: r27c
+      - name: Locate preinstalled Android NDK on x86_64 runner
+        if: runner.arch == 'X64'
+        run: |
+          NDK_FOUND="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
+          if [ -z "$NDK_FOUND" ] || [ ! -d "$NDK_FOUND" ]; then
+            NDK_FOUND=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
+          fi
+          echo "NDK_DIR=$NDK_FOUND" >> "$GITHUB_ENV"
 
       - name: Compile and run static Android binary (${{ matrix.abi }})
         run: |
-          NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME}}"
-          if [ -z "$NDK_DIR" ] || [ ! -d "$NDK_DIR" ]; then
-            NDK_DIR=$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 | sort -V | tail -n 1)
-          fi
           echo "Using Android NDK at: $NDK_DIR"
-
           CC="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/${{ matrix.triple }}-clang"
 
           printf '__thread char _bionic_tls_pad[64] __attribute__((aligned(64), used));\n' > bionic_tls_fix.c
