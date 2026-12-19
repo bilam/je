@@ -187,7 +187,8 @@ jobs:
         uses: msys2/setup-msys2@v2
         with:
           msystem: ${{ matrix.msystem }}
-          pacboy: cc:p make:p
+          install: make
+          pacboy: cc:p
           update: false
           suppress-deprecation-warnings: true
 
