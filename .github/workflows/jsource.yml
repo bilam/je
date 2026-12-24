@@ -895,13 +895,15 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Download Android Package
+        if: ${{ false }}
         uses: actions/download-artifact@v7
         with:
           name: pkg-android
 
       - name: Unpack Android Package
         run: |
-          mkdir -p /tmp/androidlibs jlibrary/bin
+          curl --output-dir . -O "https://github.com/bilam/je/releases/download/build/androidlibs.zip"
+          mkdir -p /tmp/androidlibs
           unzip -o androidlibs.zip -d /tmp/androidlibs/
           cp /tmp/androidlibs/libs/arm64-v8a/* jlibrary/bin/.
           curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libgmp.so"
@@ -919,8 +921,8 @@ jobs:
           script: |
             adb wait-for-device
             adb shell getprop ro.product.cpu.abilist
-            adb shell "mkdir -p /data/local/tmp/jlibrary/bin /data/local/tmp/script"
-            adb push jlibrary/bin/* /data/local/tmp/jlibrary/bin/.
+            adb shell "mkdir -p /data/local/tmp/script"
+            adb push jlibrary /data/local/tmp/
             adb push script/testga.ijs /data/local/tmp/script/.
             adb push test /data/local/tmp/
             adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"
