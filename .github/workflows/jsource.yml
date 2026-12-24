@@ -29,8 +29,8 @@ jobs:
 # for selected jobs, disable all and disable the selected needs
 
   all:
-    #if: false
-    if: true
+    if: false
+    #if: true
     runs-on: ubuntu-latest
     steps:
       - run: echo "Run all jobs"
@@ -841,7 +841,7 @@ jobs:
 # android --------------------------------------------------------------
   jeandroid:
     name: JE (android)
-    needs: all
+    # needs: all
     runs-on: macos-26-intel
     steps:
       - name: Checkout Git repository
@@ -877,6 +877,59 @@ jobs:
         with:
           name: pkg-android
           path: androidlibs.zip
+          overwrite: true
+
+# android arm64 bionic test ------------------------------------------
+  jeandroid-test:
+    name: JE (android arm64 bionic test)
+    needs: [jeandroid]
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
+
+      - name: Download Android Package
+        uses: actions/download-artifact@v7
+        with:
+          name: pkg-android
+
+      - name: Unpack Android Package
+        run: |
+          mkdir -p jlibrary/bin
+          unzip -o androidlibs.zip -d jlibrary/bin/ || true
+          ls -la jlibrary/bin/
+
+      - name: Cache Bionic arm64 runtime
+        id: cache-bionic
+        uses: actions/cache@v4
+        with:
+          path: /opt/bionic-root
+          key: bionic-arm64-v1
+
+      - name: Provision Bionic arm64 runtime (if cache miss)
+        if: steps.cache-bionic.outputs.cache-hit != 'true'
+        run: |
+          sudo mkdir -p /opt/bionic-root/system/bin /opt/bionic-root/system/lib64
+          # Populate /opt/bionic-root/system/bin/linker64 and /opt/bionic-root/system/lib64/*.so
+          # from your pre-staged/private runtime source (e.g. a repo secret URL or artifact),
+          # then verify linker64 is executable:
+          test -x /opt/bionic-root/system/bin/linker64
+
+      - name: Test JE (android arm64 via Bionic)
+        env:
+          BIONIC_ROOT: /opt/bionic-root
+          _DEBUG: 0
+          USE_PYXES: ${{ env.USE_PYXES }}
+          USE_EMU_AVX: ${{ env.USE_EMU_AVX }}
+        run: |
+          script/testga.sh android arm64
+
+      - name: Copy Test (android)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-android
+          path: testandroid.txt
           overwrite: true
 
 # wasm64 ---------------------------------------------------------------
