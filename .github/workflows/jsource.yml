@@ -902,7 +902,7 @@ jobs:
 
       - name: Unpack Android Package
         run: |
-          curl --output-dir . -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/androidlibs.zip"
+          curl --output-dir . -O "https://www.jsoftware.com/download/android/androidlibs.zip"
           mkdir -p /tmp/androidlibs
           unzip -o androidlibs.zip -d /tmp/androidlibs/
           cp /tmp/androidlibs/libs/arm64-v8a/* jlibrary/bin/.
