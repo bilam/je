@@ -882,7 +882,7 @@ jobs:
 # android test arm64 (via x86_64 API 35 emulator + ARM translation) ---
   jeandroid-emulator-arm64:
     name: JE (Android API 35, x86_64 + ARM64 translation, adb)
-    # needs: [jeandroid]
+    # needs: [jeandroid, slow]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Git repository
@@ -920,7 +920,12 @@ jobs:
           disable-animations: true
           script: |
             adb wait-for-device
-            adb shell getprop ro.product.cpu.abilist
+            ABIS=$(adb shell getprop ro.product.cpu.abilist)
+            echo "abilist: $ABIS"
+            case "$ABIS" in
+              *arm64-v8a*) ;;
+              *) echo "No arm64-v8a translation on this image; skipping runtime test"; exit 0 ;;
+            esac
             adb shell "mkdir -p /data/local/tmp/script"
             adb push jlibrary /data/local/tmp/
             adb push script/testga.ijs /data/local/tmp/script/.
@@ -935,6 +940,70 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: dist-android
+          path: jobdone
+          overwrite: true
+
+# android test armeabi-v7a (probe-first via x86_64 emulator) ----------
+  jeandroid-emulator-armv7a:
+    name: JE (Android API 34, x86_64 host, armeabi-v7a probe)
+    # needs: [jeandroid, slow]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
+
+      - name: Enable KVM for hardware-accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Download Android Package
+        if: ${{ false }}
+        uses: actions/download-artifact@v7
+        with:
+          name: pkg-android
+
+      - name: Unpack Android Package (armeabi-v7a)
+        run: |
+          curl --output-dir . -O "https://www.jsoftware.com/download/android/androidlibs.zip"
+          mkdir -p /tmp/androidlibs
+          unzip -o androidlibs.zip -d /tmp/androidlibs/
+          cp /tmp/androidlibs/libs/armeabi-v7a/* jlibrary/bin/.
+          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/armeabi-v7a/libgmp.so" || true
+          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/armeabi-v7a/libpcre2.so" || true
+          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/armeabi-v7a/libopenblas.so" || rm -f jlibrary/bin/libopenblas.so
+          ls -la jlibrary/bin/
+
+      - name: Boot Android emulator & probe armeabi-v7a execution
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb wait-for-device
+            ABIS=$(adb shell getprop ro.product.cpu.abilist)
+            echo "abilist: $ABIS"
+            case "$ABIS" in
+              *armeabi-v7a*) ;;
+              *) echo "No armeabi-v7a translation on this image; skipping runtime test"; exit 0 ;;
+            esac
+            adb shell "mkdir -p /data/local/tmp/script"
+            adb push jlibrary /data/local/tmp/
+            adb push script/testga.ijs /data/local/tmp/script/.
+            adb push test /data/local/tmp/
+            adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"
+            adb shell "cd /data/local/tmp && LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"
+            adb pull /data/local/tmp/jobdone ./jobdone || true
+            test -f ./jobdone
+
+      - name: Copy Test (android armv7a)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-android-armv7a
           path: jobdone
           overwrite: true
 
