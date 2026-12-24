@@ -925,6 +925,7 @@ jobs:
           script: |
             adb wait-for-device
             adb shell nproc
+            adb shell getprop ro.product.cpu.abilist
             ABIS=$(adb shell getprop ro.product.cpu.abilist)
             echo "abilist: $ABIS"
             adb shell "mkdir -p /data/local/tmp/script"
@@ -932,6 +933,8 @@ jobs:
             adb push script/testga.ijs /data/local/tmp/script/.
             adb push test /data/local/tmp/
             adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"
+            adb shell "ls -l /data/local/tmp/jlibrary/bin"
+            adb shell "file /data/local/tmp/jlibrary/bin/*"
             adb shell "cd /data/local/tmp && LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"
             adb pull /data/local/tmp/jobdone ./jobdone || true
             test -f ./jobdone
@@ -972,7 +975,7 @@ jobs:
           unzip -o androidlibs.zip -d /tmp/androidlibs/
           cp /tmp/androidlibs/libs/armeabi-v7a/* jlibrary/bin/.
           curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/armeabi-v7a/libgmp.so" || true
-          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/armeabi-v7a/libpcre2.so" || true
+          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/armeabi-v7a/libjpcre2.so" || true
           curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/armeabi-v7a/libopenblas.so" || rm -f jlibrary/bin/libopenblas.so
           ls -la jlibrary/bin/
 
@@ -990,6 +993,7 @@ jobs:
           script: |
             adb wait-for-device
             adb shell nproc
+            adb shell getprop ro.product.cpu.abilist
             ABIS=$(adb shell getprop ro.product.cpu.abilist)
             echo "abilist: $ABIS"
             adb shell "mkdir -p /data/local/tmp/script"
@@ -997,6 +1001,8 @@ jobs:
             adb push script/testga.ijs /data/local/tmp/script/.
             adb push test /data/local/tmp/
             adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"
+            adb shell "ls -l /data/local/tmp/jlibrary/bin"
+            adb shell "file /data/local/tmp/jlibrary/bin/*"
             adb shell "cd /data/local/tmp && LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"
             adb pull /data/local/tmp/jobdone ./jobdone || true
             test -f ./jobdone

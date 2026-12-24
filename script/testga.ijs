@@ -30,7 +30,7 @@ echo '_DEBUG: ',": 2!:5'_DEBUG'
 echo 'RUNNER_ARCH: ',": 2!:5'RUNNER_ARCH'
 
 blacklist=: blacklist, ('OpenBSD'-:UNAME)#(<testpath),each 'gstack.ijs';'gtdot.ijs';'gtdot1.ijs';'gtdot2.ijs';'gtdot3.ijs';'gtdot4.ijs';'gtdot5.ijs';'g128x19.ijs';'g431.ijs' NB. temporarily disable
-blacklist=: blacklist, ('Win'-.@-:UNAME)#(<testpath),each 'g128x14.ijs';'g128x19.ijs'
+blacklist=: blacklist, (<testpath),each 'g128x14.ijs';'g128x19.ijs'
 ddall=: ddall -. blacklist=: ~. blacklist
 
 NB. smoke test
