@@ -895,8 +895,14 @@ jobs:
 
       - name: Unpack Android Package
         run: |
-          mkdir -p jlibrary/bin
-          unzip -o androidlibs.zip -d jlibrary/bin/
+          mkdir -p /tmp/androidlibs
+          unzip -o androidlibs.zip -d /tmp/androidlibs/
+          cp /tmp/androidlibs/libs/arm64-v8a/* jlibrary/bin/.
+          # arm64-v8a  armeabi  armeabi-v7a  x86  x86_64
+          # libgmp.so	libjpcre2.so	libopenblas.so
+          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libgmp.so"
+          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libpcre2.so"
+          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libopenblas.so" || true
           ls -la jlibrary/bin/
 
       - name: Boot Android API 34 arm64-v8a emulator & run jconsole via adb
@@ -910,14 +916,12 @@ jobs:
             adb wait-for-device
             adb shell "mkdir -p /data/local/tmp/jlibrary/bin"
             adb shell "mkdir -p /data/local/tmp/script"
-            adb push jlibrary/bin/*.ijs /data/local/tmp/jlibrary/bin/.
-            adb push jlibrary/bin/libs/arm64-v8a/* /data/local/tmp/jlibrary/bin/.
+            adb push jlibrary/bin/* /data/local/tmp/jlibrary/bin/.
             adb push script/testga.ijs /data/local/tmp/script/.
             adb push test /data/local/tmp/
-            adb push android/libs-bare/arm64-v8a/* /data/local/tmp/jlibrary/bin/.
             adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"
             adb shell "cd /data/local/tmp && LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"
-            adb pull /data/local/tmp/jlibrary/jobdone ./jobdone || true
+            adb pull /data/local/tmp/jobdone ./jobdone || true
             test -f ./jobdone
 
       - name: Copy Test (android)
