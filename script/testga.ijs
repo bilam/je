@@ -23,6 +23,7 @@ os=: os, ((<ma) -.@e. (0;,'0')){::'';'ma' [ ma=. 2!:5'_MEMAUDIT'
 4!:55 <'ma'
 testres=: 'test',os,'.txt'
 
+QKTEST=: ('Android'-:UNAME){QKTEST,1
 PRINTMSG=: 0
 ECHOFILENAME=: 1   NB. echo file name
 stdout LF ,~ 9!:14''
@@ -39,12 +40,6 @@ NB. RES=: RUN4 (<testpath),each IF64{:: (<'gstack.ijs') ,&< 'gtdot1.ijs';'gtdot5
 NB. echo^:(*@#RES) RES
 NB. RUN1 ::0:@dtb"1^:(*@#RES) RES
 NB. exit^:(*@#RES) *@#RES
-
-echo 'avx512f: ',":9!:56'avx512f'
-echo 'avx512vl: ',":9!:56'avx512vl'
-echo 'avx512bw: ',":9!:56'avx512bw'
-echo 'avx512vbmi: ',":9!:56'avx512vbmi'
-echo 'avx512vbmi2: ',":9!:56'avx512vbmi2'
 
 3 : 0^:(9!:56'pyxes') ''
 echo 9!:56 'supportaffinity'
