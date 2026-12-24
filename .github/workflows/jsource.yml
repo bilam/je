@@ -932,7 +932,7 @@ jobs:
             adb push test /data/local/tmp/
             adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"
             adb shell "ls -l /data/local/tmp/jlibrary/bin"
-            adb shell "cd /data/local/tmp && LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"
+            adb shell "cd /data/local/tmp && KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"
             adb pull /data/local/tmp/jobdone ./jobdone || true
             test -f ./jobdone
 
