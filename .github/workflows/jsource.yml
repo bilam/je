@@ -879,14 +879,20 @@ jobs:
           path: androidlibs.zip
           overwrite: true
 
-# android test arm64 ---------------------------------------------------
+# android test arm64 (via x86_64 API 35 emulator + ARM translation) ---
   jeandroid-emulator-arm64:
-    name: JE (Android API 34, arm64-v8a, adb)
+    name: JE (Android API 35, x86_64 + ARM64 translation, adb)
     needs: [jeandroid]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Git repository
         uses: actions/checkout@v6
+
+      - name: Enable KVM for hardware-accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
 
       - name: Download Android Package
         uses: actions/download-artifact@v7
@@ -895,27 +901,25 @@ jobs:
 
       - name: Unpack Android Package
         run: |
-          mkdir -p /tmp/androidlibs
+          mkdir -p /tmp/androidlibs jlibrary/bin
           unzip -o androidlibs.zip -d /tmp/androidlibs/
           cp /tmp/androidlibs/libs/arm64-v8a/* jlibrary/bin/.
-          # arm64-v8a  armeabi  armeabi-v7a  x86  x86_64
-          # libgmp.so	libjpcre2.so	libopenblas.so
           curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libgmp.so"
           curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libpcre2.so"
           curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libopenblas.so" || true
           ls -la jlibrary/bin/
 
-      - name: Boot Android API 34 arm64-v8a emulator & run jconsole via adb
+      - name: Boot Android API 35 x86_64 emulator & run arm64 jconsole via adb
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          arch: arm64-v8a
-          target: default
+          api-level: 35
+          arch: x86_64
+          target: google_apis
           disable-animations: true
           script: |
             adb wait-for-device
-            adb shell "mkdir -p /data/local/tmp/jlibrary/bin"
-            adb shell "mkdir -p /data/local/tmp/script"
+            adb shell getprop ro.product.cpu.abilist
+            adb shell "mkdir -p /data/local/tmp/jlibrary/bin /data/local/tmp/script"
             adb push jlibrary/bin/* /data/local/tmp/jlibrary/bin/.
             adb push script/testga.ijs /data/local/tmp/script/.
             adb push test /data/local/tmp/
