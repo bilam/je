@@ -908,11 +908,15 @@ jobs:
 
       - name: Provision Bionic arm64 runtime (if cache miss)
         if: steps.cache-bionic.outputs.cache-hit != 'true'
+        env:
+          BIONIC_ROOT_URL: ${{ secrets.BIONIC_ROOT_URL }}
         run: |
-          sudo mkdir -p /opt/bionic-root/system/bin /opt/bionic-root/system/lib64
-          # Populate /opt/bionic-root/system/bin/linker64 and /opt/bionic-root/system/lib64/*.so
-          # from your pre-staged/private runtime source (e.g. a repo secret URL or artifact),
-          # then verify linker64 is executable:
+          test -n "$BIONIC_ROOT_URL"
+          sudo mkdir -p /opt/bionic-root
+          curl -fsSL "$BIONIC_ROOT_URL" -o /tmp/bionic-arm64.tar.zst
+          sudo tar --zstd -xf /tmp/bionic-arm64.tar.zst -C /opt/bionic-root
+          sudo chmod +x /opt/bionic-root/system/bin/linker64 || true
+          ls -la /opt/bionic-root/system/bin/linker64 /opt/bionic-root/system/lib64/libc.so
           test -x /opt/bionic-root/system/bin/linker64
 
       - name: Test JE (android arm64 via Bionic)
