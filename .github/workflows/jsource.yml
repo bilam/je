@@ -841,7 +841,7 @@ jobs:
 # android --------------------------------------------------------------
   jeandroid:
     name: JE (android)
-    # needs: all
+    needs: all
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Git repository
@@ -882,7 +882,7 @@ jobs:
 # android test arm64 (via x86_64 API 35 emulator + ARM translation) ---
   jeandroid-emulator-arm64:
     name: JE (Android API 35, x86_64 + ARM64 translation, adb)
-    needs: [jeandroid]
+    # needs: [jeandroid]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Git repository
@@ -906,7 +906,7 @@ jobs:
           cp /tmp/androidlibs/libs/arm64-v8a/* jlibrary/bin/.
           curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libgmp.so"
           curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libjpcre2.so"
-          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libopenblas.so" || true
+          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libopenblas.so" || rm -f jlibrary/bin/libopenblas.so
           ls -la jlibrary/bin/
 
       - name: Boot Android API 35 x86_64 emulator & run arm64 jconsole via adb
