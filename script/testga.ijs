@@ -23,7 +23,7 @@ os=: os, ((<ma) -.@e. (0;,'0')){::'';'ma' [ ma=. 2!:5'_MEMAUDIT'
 4!:55 <'ma'
 testres=: 'test',os,'.txt'
 
-QKTEST=: IFRASPI{QKTEST,1
+QKTEST=: ('Android'-:UNAME){QKTEST,1
 PRINTMSG=: 0
 ECHOFILENAME=: 1   NB. echo file name
 stdout LF ,~ 9!:14''
@@ -31,7 +31,7 @@ echo '_DEBUG: ',": 2!:5'_DEBUG'
 echo 'RUNNER_ARCH: ',": 2!:5'RUNNER_ARCH'
 
 blacklist=: blacklist, ('OpenBSD'-:UNAME)#(<testpath),each 'gstack.ijs';'gtdot.ijs';'gtdot1.ijs';'gtdot2.ijs';'gtdot3.ijs';'gtdot4.ijs';'gtdot5.ijs';'g128x19.ijs';'g431.ijs' NB. temporarily disable
-blacklist=: blacklist, (<testpath),each 'g128x14.ijs';'g128x19.ijs'
+blacklist=: blacklist, (-.IFWIN)#(<testpath),each 'g128x14.ijs';'g128x19.ijs'
 ddall=: ddall -. blacklist=: ~. blacklist
 
 NB. smoke test

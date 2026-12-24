@@ -879,7 +879,7 @@ jobs:
           path: androidlibs.zip
           overwrite: true
 
-# android test arm64 (via x86_64 API 35 emulator + ARM translation) ---
+# android test arm64 (via x86_64 API 35 emulator + ARM translation) ----
   jeandroid-emulator-arm64:
     name: JE (Android API 35, x86_64 + ARM64 translation, adb)
     needs: [jeandroid]
@@ -908,10 +908,74 @@ jobs:
           cp /tmp/androidlibs/libs/arm64-v8a/* jlibrary/bin/.
           curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libgmp.so"
           curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libjpcre2.so"
-          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libopenblas.so" || rm -f jlibrary/bin/libopenblas.so
+          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libopenblas.so"
           ls -la jlibrary/bin/
 
       - name: Boot Android API 35 x86_64 emulator & run arm64 jconsole via adb
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-boot-timeout: 900
+          disable-animations: true
+          script: |
+            adb wait-for-device
+            adb shell nproc
+            adb shell getprop ro.product.cpu.abilist
+            adb shell "mkdir -p /data/local/tmp/script"
+            adb push jlibrary /data/local/tmp/
+            adb push script/testga.ijs /data/local/tmp/script/.
+            adb push test /data/local/tmp/
+            adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"
+            adb shell "ls -l /data/local/tmp/jlibrary/bin"
+            adb shell "cd /data/local/tmp && KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"
+            adb pull /data/local/tmp/jobdone ./jobdone || true
+            test -f ./jobdone
+
+      - name: Copy Test (android)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-android
+          path: jobdone
+          overwrite: true
+
+# android test x86_64 (via x86_64 API 35 emulator) ---------------------
+  jeandroid-emulator-x86_64:
+    name: JE (Android API 35, x86_64, adb)
+    needs: [jeandroid]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@v6
+
+      - name: Enable KVM for hardware-accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Download Android Package
+        # if: ${{ false }}
+        uses: actions/download-artifact@v7
+        with:
+          name: pkg-android
+
+      - name: Unpack Android Package
+        run: |
+          # curl --output-dir . -O "https://www.jsoftware.com/download/android/androidlibs.zip"
+          mkdir -p /tmp/androidlibs
+          unzip -o androidlibs.zip -d /tmp/androidlibs/
+          cp /tmp/androidlibs/libs/x86_64/* jlibrary/bin/.
+          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/x86_64/libgmp.so"
+          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/x86_64/libjpcre2.so"
+          ls -la jlibrary/bin/
+
+      - name: Boot Android API 35 x86_64 emulator & run x86_64 jconsole via adb
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -1617,6 +1681,7 @@ jobs:
       - jewin32
       - jewinarm64
       - jeandroid-emulator-arm64
+      - jeandroid-emulator-x86_64
       - jewasm64
       - jewasm32
       - jefreebsd
@@ -1672,6 +1737,7 @@ jobs:
       - jewin32
       - jewinarm64
       - jeandroid-emulator-arm64
+      - jeandroid-emulator-x86_64
       - jewasm64
       - jewasm32
       - jefreebsd
