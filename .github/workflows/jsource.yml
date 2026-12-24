@@ -905,7 +905,7 @@ jobs:
           unzip -o androidlibs.zip -d /tmp/androidlibs/
           cp /tmp/androidlibs/libs/arm64-v8a/* jlibrary/bin/.
           curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libgmp.so"
-          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libpcre2.so"
+          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libjpcre2.so"
           curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libopenblas.so" || true
           ls -la jlibrary/bin/
 
