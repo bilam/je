@@ -21,7 +21,7 @@ debug built
 in Application.mk change to APP_OPTIM=debug
 NO need to change anything in Android.mk
  
-$ NDK_TOOLCHAIN_VERSION=4.9 ~/android/android-ndk-r16b/ndk-build NDK_DEBUG=1
+$ NDK_TOOLCHAIN_VERSION=4.9 ~/android/android-ndk-r16b/ndk-build NDK_DEBUG=1 APP_STRIP_MODE=none
 
 binaries in libs folder
 

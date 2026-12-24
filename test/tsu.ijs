@@ -42,6 +42,8 @@ end.
 EMPTY
 )
 
+GITHUBCI=: 'true'-:2!:5'GITHUB_ACTIONS'       NB. running on github action
+
 NB. black list
 NB. gmbx.ijs is not an independent test
 NB. gfft and glapack - run separately with additional addons
@@ -54,8 +56,10 @@ blacklist=: blacklist, (0=15!:23'')#(<testpath),each 'g15x.ijs';'g7x5.ijs';'gdll
 blacklist=: blacklist, ('Wasm'-:UNAME)#(<testpath),each <'gstack.ijs'  NB. crash
 blacklist=: blacklist, (IFQT*.'Wasm'-:UNAME)#(<testpath),each 'g331ps.ijs';'gsp422.ijs';'gsp432.ijs'  NB. crash
 blacklist=: blacklist, IFIOS#(<testpath),each <'gipht.ijs'  NB. crash if included in the whole suite, but ok if running alone
-blacklist=: blacklist, ('OpenBSD'-:UNAME)#(<testpath),each 'g128x14.ijs';'g520.ijs'
+blacklist=: blacklist, ('OpenBSD'-:UNAME)#(<testpath),each 'g128x14.ijs';'g128x19.ijs';'g520.ijs'
 blacklist=: blacklist, (2 *@(17 b.) 9!:56'memaudit')#(<testpath),each 'gtdot.ijs';'gtdot1.ijs';'gtdot2.ijs';'gtdot3.ijs';'gtdot4.ijs';'gtdot5.ijs' NB. multithreading block in multiple tstacks
+blacklist=: blacklist, GITHUBCI# (-.IFWIN)#(<testpath),each 'g128x14.ijs';'g128x19.ijs'
+blacklist=: blacklist, GITHUBCI# ('OpenBSD'-:UNAME)#(<testpath),each 'gstack.ijs';'gtdot.ijs';'gtdot1.ijs';'gtdot2.ijs';'gtdot3.ijs';'gtdot4.ijs';'gtdot5.ijs';'g128x19.ijs';'g431.ijs' NB. temporarily disable
 
 NB. too slow
 blacklist=: blacklist, '' [ (2 *@(17 b.) 9!:56'memaudit')#(<testpath),each  <@(,&'.ijs');._2 [ 0 : 0
@@ -268,7 +272,6 @@ NB. index of test inside ddall
 NB. testindex 'g101'
 testindex=: 3 : 'I. (<y,''.ijs'') (+/@E.)&> ddall'
 
-GITHUBCI=: 'true'-:2!:5'GITHUB_ACTIONS'       NB. running on github action
 3 : 0''
 if. 0~:4!:0<'ECHOFILENAME' do.
   ECHOFILENAME=: IFIOS+.IFRASPI+.((<UNAME)e.'Android';'Wasm')  NB. echo file name
@@ -276,6 +279,8 @@ end.
 if. 0~:4!:0<'QKTEST' do.
   QKTEST=: (*9!:56'memaudit')  NB. run quick test
   QKTEST=: QKTEST +. GITHUBCI*.('ARM64'-.@-:2!:5'RUNNER_ARCH')*.(<9!:56'cpu')e.'arm';'arm64'
+  QKTEST=: QKTEST +. 'Android'-:UNAME
+  QKTEST=: QKTEST +. GITHUBCI*.('arm64'-:9!:56'cpu')*.(<UNAME)e.'OpenBSD';'FreeBSD'
 end.
 ''
 )

@@ -29,22 +29,12 @@ stdout LF ,~ 9!:14''
 echo '_DEBUG: ',": 2!:5'_DEBUG'
 echo 'RUNNER_ARCH: ',": 2!:5'RUNNER_ARCH'
 
-blacklist=: blacklist, ('OpenBSD'-:UNAME)#(<testpath),each 'gstack.ijs';'gtdot.ijs';'gtdot1.ijs';'gtdot2.ijs';'gtdot3.ijs';'gtdot4.ijs';'gtdot5.ijs';'g128x19.ijs';'g431.ijs' NB. temporarily disable
-blacklist=: blacklist, ('Win'-.@-:UNAME)#(<testpath),each 'g128x14.ijs';'g128x19.ijs'
-ddall=: ddall -. blacklist=: ~. blacklist
-
 NB. smoke test
 
 NB. RES=: RUN4 (<testpath),each IF64{:: (<'gstack.ijs') ,&< 'gtdot1.ijs';'gtdot5.ijs'
 NB. echo^:(*@#RES) RES
 NB. RUN1 ::0:@dtb"1^:(*@#RES) RES
 NB. exit^:(*@#RES) *@#RES
-
-echo 'avx512f: ',":9!:56'avx512f'
-echo 'avx512vl: ',":9!:56'avx512vl'
-echo 'avx512bw: ',":9!:56'avx512bw'
-echo 'avx512vbmi: ',":9!:56'avx512vbmi'
-echo 'avx512vbmi2: ',":9!:56'avx512vbmi2'
 
 3 : 0^:(9!:56'pyxes') ''
 echo 9!:56 'supportaffinity'
@@ -247,7 +237,7 @@ end.
 msg fappends testres
 '' (1!:2 ::empty)^:(-.@*@#RES) <'jobdone'
 echo^:(*@#RES) RES
-2!:55[*@#RES
+2!:55 (*@#RES)
 )
 
 9!:27'FINISH RES=: RUN4 ddall'
