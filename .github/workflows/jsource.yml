@@ -917,9 +917,14 @@ jobs:
           api-level: 35
           arch: x86_64
           target: google_apis
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-boot-timeout: 900
           disable-animations: true
           script: |
             adb wait-for-device
+            adb shell nproc
             ABIS=$(adb shell getprop ro.product.cpu.abilist)
             echo "abilist: $ABIS"
             case "$ABIS" in
@@ -981,9 +986,14 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          emulator-boot-timeout: 900
           disable-animations: true
           script: |
             adb wait-for-device
+            adb shell nproc
             ABIS=$(adb shell getprop ro.product.cpu.abilist)
             echo "abilist: $ABIS"
             case "$ABIS" in
