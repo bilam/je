@@ -842,7 +842,7 @@ jobs:
   jeandroid:
     name: JE (android)
     # needs: all
-    runs-on: macos-26-intel
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout Git repository
         uses: actions/checkout@v6
