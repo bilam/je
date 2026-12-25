@@ -933,8 +933,9 @@ jobs:
             adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"
             adb shell "ls -l /data/local/tmp/jlibrary/bin"
             adb shell "cd /data/local/tmp && KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"
-            adb pull /data/local/tmp/jobdone ./jobdone || true
-            test -f ./jobdone
+            adb shell "ls -la /data/local/tmp /data/local/tmp/jlibrary/bin"
+            adb pull /data/local/tmp/jobdone ./jobdone
+            ls -la ./jobdone
 
       - name: Copy Test (android)
         if: always()
@@ -997,8 +998,9 @@ jobs:
             adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"
             adb shell "ls -l /data/local/tmp/jlibrary/bin"
             adb shell "cd /data/local/tmp && KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"
-            adb pull /data/local/tmp/jobdone ./jobdone || true
-            test -f ./jobdone
+            adb shell "ls -la /data/local/tmp /data/local/tmp/jlibrary/bin"
+            adb pull /data/local/tmp/jobdone ./jobdone
+            ls -la ./jobdone
 
       - name: Copy Test (android)
         if: always()
