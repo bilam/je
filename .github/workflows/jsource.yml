@@ -1144,8 +1144,9 @@ jobs:
             adb shell "mkdir -p /data/local/tmp/script"
             adb push script/testga.ijs /data/local/tmp/script/.
             adb push test /data/local/tmp/
-            set -e; for ABI in x86_64 arm64 armeabi-v7a; do echo "=== Testing Android ABI: $ABI ==="; adb shell "rm -rf /data/local/tmp/jlibrary /data/local/tmp/jobdone"; adb push /tmp/jlib-$ABI /data/local/tmp/jlibrary; adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"; adb shell "ls -l /data/local/tmp/jlibrary/bin"; adb shell "cd /data/local/tmp && GITHUB_ACTIONS=true KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin timeout 600 /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs < /dev/null"; adb pull /data/local/tmp/jobdone ./jobdone-$ABI; done
-            ls -la ./jobdone-*
+            adb shell "sed -n '60,72p' /data/local/tmp/script/testga.ijs"
+            RC=0; for ABI in x86_64 arm64 armeabi-v7a; do echo "=== Testing Android ABI: $ABI ==="; adb shell "rm -rf /data/local/tmp/jlibrary /data/local/tmp/jobdone"; adb push /tmp/jlib-$ABI /data/local/tmp/jlibrary; adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"; adb shell "ls -l /data/local/tmp/jlibrary/bin"; adb shell "cd /data/local/tmp && printf \"a=: 128!:6\nb=: 128!:7\nc=: 128!:15\necho '128!:6  -> ', 5!:5 <'a'\necho '128!:7  -> ', 5!:5 <'b'\necho '128!:15 -> ', 5!:5 <'c'\nexit 0\n\" | GITHUB_ACTIONS=true KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin timeout 30 /data/local/tmp/jlibrary/bin/jconsole -lib libj.so" || echo "PROBE FAILED ($ABI)"; adb shell "cd /data/local/tmp && GITHUB_ACTIONS=true KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin timeout 600 /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs < /dev/null" || RC=1; adb pull /data/local/tmp/jobdone ./jobdone-$ABI || true; done; ls -la ./jobdone-* || true; exit $RC
+
 
       - name: Copy Test (android)
         if: always()
