@@ -401,13 +401,13 @@ case "$jplatform/$j64x" in
  wasm/j64*)
   TARGET=jconsole.js
   CFLAGS="$common -msse4.2 -msimd128 -mbulk-memory -matomics -m64 --target=wasm64 -Wno-unused-but-set-parameter -Wno-constant-conversion -D IMPORTGMPLIB -D CSTACKSIZE=1007616 -D CSTACKRESERVE=100000 -Wno-cast-function-type-mismatch "
-  LDFLAGS=" $LDTHREAD -L../mpir/linux/wasm64 -lgmp \
+  LDFLAGS=" -m64 $LDTHREAD -L../mpir/linux/wasm64 -lgmp \
  -s WASM=1 -s ASSERTIONS=1 -s INITIAL_MEMORY=720MB -s GROWABLE_ARRAYBUFFERS=2 -s STACK_SIZE=984KB \
  -s BINARYEN_EXTRA_PASSES=\"--pass-arg=max-func-params@80\" -s EMULATE_FUNCTION_POINTER_CASTS=1 -s EXIT_RUNTIME=1 \
  -s WASM_BIGINT -s PROXY_TO_PTHREAD -s PTHREAD_POOL_SIZE=4 -s ENVIRONMENT=node -s MAXIMUM_MEMORY=1GB \
  -s EXPORTED_RUNTIME_METHODS='[\"cwrap\",\"ccall\", \"UTF8ToString\", \"lengthBytesUTF8\", \"stringToUTF8\"]' \
- --embed-file ../jlibrary/@/home/web_user/j --exclude-file *.dylib --exclude-file *.so --exclude-file *.dll \
- --exclude-file *.exe --exclude-file jconsole* --exclude-file bin32 \
+ --embed-file ../jlibrary/@/home/web_user/j --exclude-file '*.dylib' --exclude-file '*.so' --exclude-file '*.dll' \
+ --exclude-file '*.exe' --exclude-file 'jconsole*' --exclude-file bin32 \
  --embed-file ../test/@/home/web_user/j/test --embed-file ../script/testga.ijs@/home/web_user/j/script/testga.ijs "
   ;;
  wasm/j32*)
@@ -418,8 +418,8 @@ case "$jplatform/$j64x" in
  -s BINARYEN_EXTRA_PASSES=\"--pass-arg=max-func-params@80\" -s EMULATE_FUNCTION_POINTER_CASTS=1 -s EXIT_RUNTIME=1 \
  -s PROXY_TO_PTHREAD -s PTHREAD_POOL_SIZE=4 -s ENVIRONMENT=node -s MAXIMUM_MEMORY=1GB \
  -s EXPORTED_RUNTIME_METHODS='[\"cwrap\",\"ccall\", \"UTF8ToString\", \"lengthBytesUTF8\", \"stringToUTF8\"]' \
- --embed-file ../jlibrary/@/home/web_user/j --exclude-file *.dylib --exclude-file *.so --exclude-file *.dll \
- --exclude-file *.exe --exclude-file jconsole* --exclude-file bin32 \
+ --embed-file ../jlibrary/@/home/web_user/j --exclude-file '*.dylib' --exclude-file '*.so' --exclude-file '*.dll' \
+ --exclude-file '*.exe' --exclude-file 'jconsole*' --exclude-file bin32 \
  --embed-file ../test/@/home/web_user/j/test --embed-file ../script/testga.ijs@/home/web_user/j/script/testga.ijs "
   ;;
  *)

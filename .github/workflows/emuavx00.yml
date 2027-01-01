@@ -1144,15 +1144,7 @@ jobs:
             adb shell "mkdir -p /data/local/tmp/script"
             adb push script/testga.ijs /data/local/tmp/script/.
             adb push test /data/local/tmp/
-            for ABI in x86_64 arm64 armeabi-v7a; do
-              echo "=== Testing Android ABI: $ABI ==="
-              adb shell "rm -rf /data/local/tmp/jlibrary /data/local/tmp/jobdone"
-              adb push /tmp/jlib-$ABI /data/local/tmp/jlibrary
-              adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"
-              adb shell "ls -l /data/local/tmp/jlibrary/bin"
-              adb shell "cd /data/local/tmp && GITHUB_ACTIONS=true KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"
-              adb pull /data/local/tmp/jobdone ./jobdone-$ABI
-            done
+            set -e; for ABI in x86_64 arm64 armeabi-v7a; do echo "=== Testing Android ABI: $ABI ==="; adb shell "rm -rf /data/local/tmp/jlibrary /data/local/tmp/jobdone"; adb push /tmp/jlib-$ABI /data/local/tmp/jlibrary; adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"; adb shell "ls -l /data/local/tmp/jlibrary/bin"; adb shell "cd /data/local/tmp && GITHUB_ACTIONS=true KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"; adb pull /data/local/tmp/jobdone ./jobdone-$ABI; done
             ls -la ./jobdone-*
 
       - name: Copy Test (android)
