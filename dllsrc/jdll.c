@@ -748,7 +748,7 @@ JS heapinit()
 }
 #endif
 
-#ifdef JAMALGAM
+#ifdef JESTATIC
 // DllMain not called, so jconsole must call this
 int attach_process()
 {

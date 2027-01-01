@@ -43,8 +43,8 @@ jobs:
       - run: echo "Run slow jobs"
 
   disabled:
-    if: false
-    #if: true
+    #if: false
+    if: true
     runs-on: ubuntu-latest
     steps:
       - run: echo "Run disabled jobs"
@@ -306,6 +306,9 @@ jobs:
           _DEBUG: 0
         run: |
           script/testga.sh darwin x86_64 || exit 1
+          if [ -d jlibrary/bin/ios ]; then
+            (cd jlibrary/bin && zip -r ../../ios-x86_64.zip ios)
+          fi
           rm -rf jlibrary/bin/ios
           cp jlibrary/bin/* j64 || true
           rm -f j64/profile.ijs
@@ -318,6 +321,14 @@ jobs:
         with:
           name: pkg-macos
           path: m64.zip
+          overwrite: true
+
+      - name: Upload Package (iOS x86_64)
+        if: hashFiles('ios-x86_64.zip') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-ios-x86_64
+          path: ios-x86_64.zip
           overwrite: true
 
       - name: Copy Test (macOS)
@@ -365,6 +376,9 @@ jobs:
           _DEBUG: 0
         run: |
           script/testga.sh darwin arm64 || exit 1
+          if [ -d jlibrary/bin/ios ]; then
+            (cd jlibrary/bin && zip -r ../../ios-arm64.zip ios)
+          fi
           rm -rf jlibrary/bin/ios
           cp jlibrary/bin/* j64 || true
           rm -f j64/profile.ijs
@@ -377,6 +391,14 @@ jobs:
         with:
           name: pkg-macos-arm64
           path: m64arm.zip
+          overwrite: true
+
+      - name: Upload Package (iOS arm64)
+        if: hashFiles('ios-arm64.zip') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: pkg-ios-arm64
+          path: ios-arm64.zip
           overwrite: true
 
       - name: Copy Test (macOS arm64)
@@ -1067,9 +1089,9 @@ jobs:
           path: androidlibs.zip
           overwrite: true
 
-# android test arm64 (via x86_64 API 35 emulator + ARM translation) ----
-  jeandroid-emulator-arm64:
-    name: JE (Android API 35, x86_64 + ARM64 translation, adb)
+# android test (x86_64 + arm64-v8a + armeabi-v7a via single API 30 x86_64 emulator)
+  jeandroid-emulator:
+    name: JE (Android API 30, x86_64 + arm64-v8a + armeabi-v7a, adb)
     needs: [jeandroid, disabled]
     runs-on: ubuntu-latest
     steps:
@@ -1083,26 +1105,31 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Download Android Package
-        # if: ${{ false }}
         uses: actions/download-artifact@v7
         with:
           name: pkg-android
 
       - name: Unpack Android Package
         run: |
-          # curl --output-dir . -O "https://www.jsoftware.com/download/android/androidlibs.zip"
-          mkdir -p /tmp/androidlibs
+          mkdir -p /tmp/androidlibs /tmp/jlib-x86_64 /tmp/jlib-arm64 /tmp/jlib-armeabi-v7a
           unzip -o androidlibs.zip -d /tmp/androidlibs/
-          cp /tmp/androidlibs/libs/arm64-v8a/* jlibrary/bin/.
-          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libgmp.so"
-          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libjpcre2.so"
-          # curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libopenblas.so"
-          ls -la jlibrary/bin/
+          cp -r jlibrary/. /tmp/jlib-x86_64/
+          cp /tmp/androidlibs/libs/x86_64/* /tmp/jlib-x86_64/bin/.
+          curl --output-dir /tmp/jlib-x86_64/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/x86_64/libgmp.so"
+          curl --output-dir /tmp/jlib-x86_64/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/x86_64/libjpcre2.so"
+          cp -r jlibrary/. /tmp/jlib-arm64/
+          cp /tmp/androidlibs/libs/arm64-v8a/* /tmp/jlib-arm64/bin/.
+          curl --output-dir /tmp/jlib-arm64/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libgmp.so"
+          curl --output-dir /tmp/jlib-arm64/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/arm64-v8a/libjpcre2.so"
+          cp -r jlibrary/. /tmp/jlib-armeabi-v7a/
+          cp /tmp/androidlibs/libs/armeabi-v7a/* /tmp/jlib-armeabi-v7a/bin/.
+          curl --output-dir /tmp/jlib-armeabi-v7a/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/armeabi-v7a/libgmp.so"
+          curl --output-dir /tmp/jlib-armeabi-v7a/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/armeabi-v7a/libjpcre2.so"
 
-      - name: Boot Android API 35 x86_64 emulator & run arm64 jconsole via adb
+      - name: Boot Android API 30 x86_64 emulator & run x86_64 + arm64-v8a + armeabi-v7a via adb
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 30
           arch: x86_64
           target: google_apis
           cores: 4
@@ -1115,87 +1142,25 @@ jobs:
             adb shell nproc
             adb shell getprop ro.product.cpu.abilist
             adb shell "mkdir -p /data/local/tmp/script"
-            adb push jlibrary /data/local/tmp/
             adb push script/testga.ijs /data/local/tmp/script/.
             adb push test /data/local/tmp/
-            adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"
-            adb shell "ls -l /data/local/tmp/jlibrary/bin"
-            adb shell "cd /data/local/tmp && GITHUB_ACTIONS=true KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"
-            adb shell "ls -la /data/local/tmp /data/local/tmp/jlibrary/bin"
-            adb pull /data/local/tmp/jobdone ./jobdone
-            ls -la ./jobdone
+            for ABI in x86_64 arm64 armeabi-v7a; do
+              echo "=== Testing Android ABI: $ABI ==="
+              adb shell "rm -rf /data/local/tmp/jlibrary /data/local/tmp/jobdone"
+              adb push /tmp/jlib-$ABI /data/local/tmp/jlibrary
+              adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"
+              adb shell "ls -l /data/local/tmp/jlibrary/bin"
+              adb shell "cd /data/local/tmp && GITHUB_ACTIONS=true KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"
+              adb pull /data/local/tmp/jobdone ./jobdone-$ABI
+            done
+            ls -la ./jobdone-*
 
       - name: Copy Test (android)
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: dist-android
-          path: jobdone
-          overwrite: true
-
-# android test x86_64 (via x86_64 API 35 emulator) ---------------------
-  jeandroid-emulator-x86_64:
-    name: JE (Android API 35, x86_64, adb)
-    needs: [jeandroid, disabled]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Git repository
-        uses: actions/checkout@v6
-
-      - name: Enable KVM for hardware-accelerated emulator
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      - name: Download Android Package
-        # if: ${{ false }}
-        uses: actions/download-artifact@v7
-        with:
-          name: pkg-android
-
-      - name: Unpack Android Package
-        run: |
-          # curl --output-dir . -O "https://www.jsoftware.com/download/android/androidlibs.zip"
-          mkdir -p /tmp/androidlibs
-          unzip -o androidlibs.zip -d /tmp/androidlibs/
-          cp /tmp/androidlibs/libs/x86_64/* jlibrary/bin/.
-          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/x86_64/libgmp.so"
-          curl --output-dir jlibrary/bin/ -O "https://www.jsoftware.com/download/android/libs-bare/x86_64/libjpcre2.so"
-          ls -la jlibrary/bin/
-
-      - name: Boot Android API 35 x86_64 emulator & run x86_64 jconsole via adb
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          arch: x86_64
-          target: google_apis
-          cores: 4
-          ram-size: 4096M
-          heap-size: 512M
-          emulator-boot-timeout: 900
-          disable-animations: true
-          script: |
-            adb wait-for-device
-            adb shell nproc
-            adb shell getprop ro.product.cpu.abilist
-            adb shell "mkdir -p /data/local/tmp/script"
-            adb push jlibrary /data/local/tmp/
-            adb push script/testga.ijs /data/local/tmp/script/.
-            adb push test /data/local/tmp/
-            adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"
-            adb shell "ls -l /data/local/tmp/jlibrary/bin"
-            adb shell "cd /data/local/tmp && GITHUB_ACTIONS=true KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs"
-            adb shell "ls -la /data/local/tmp /data/local/tmp/jlibrary/bin"
-            adb pull /data/local/tmp/jobdone ./jobdone
-            ls -la ./jobdone
-
-      - name: Copy Test (android)
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: dist-android
-          path: jobdone
+          path: jobdone-*
           overwrite: true
 
 # wasm64 ---------------------------------------------------------------

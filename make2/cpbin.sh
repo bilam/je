@@ -96,20 +96,6 @@ case "$jplatform" in
   cop j64avx2 libj.dylib bin libjavx2.dylib
   cop j64avx512 libj.dylib bin libjavx512.dylib
 
-  if [ -f "../bin/${jplatform}/j64$DEBUGDIR/jamalgam" ] && [ -f "../bin/${jplatform}/j64arm$DEBUGDIR/jamalgam" ]; then
-   # fat binary
-   if [ -f "../jlibrary/bin/jamalgam" ]; then
-    mv -f "../jlibrary/bin/jamalgam" "/tmp/jamalgam.old.$$"
-   fi
-   echo \# lipo "../bin/${jplatform}/j64$DEBUGDIR/jamalgam" "../bin/${jplatform}/j64arm$DEBUGDIR/jamalgam" -create -output "../jlibrary/bin/jamalgam-mac"
-   lipo "../bin/${jplatform}/j64$DEBUGDIR/jamalgam" "../bin/${jplatform}/j64arm$DEBUGDIR/jamalgam" -create -output "../jlibrary/bin/jamalgam-mac"
-   cp ../jlibrary/bin/jamalgam-mac ../jlibrary/bin/jamalgam
-  elif [ -f "../bin/${jplatform}/j64$DEBUGDIR/jamalgam" ]; then
-   cop j64 jamalgam bin jamalgam-mac
-   cp ../jlibrary/bin/jamalgam-mac ../jlibrary/bin/jamalgam
-  elif [ -f "../bin/${jplatform}/j64arm$DEBUGDIR/jamalgam" ]; then
-   cop j64arm jamalgam bin jamalgam-mac
-   cp ../jlibrary/bin/jamalgam-mac ../jlibrary/bin/jamalgam
   fi
   ;;
 
@@ -118,35 +104,30 @@ case "$jplatform" in
    j32)
     # x86
     cop $j64x jconsole.exe bin32 jconsole.exe
-    cop $j64x jamalgam.exe bin32 jamalgam.exe
     cop $j64x tsdll.dll bin32 tsdll.dll
     cop $j64x j.dll bin32 j.dll
     ;;
    j64arm)
     # arm64
     cop $j64x jconsole.exe bin jconsole.exe
-    cop $j64x jamalgam.exe bin jamalgam.exe
     cop $j64x tsdll.dll bin tsdll.dll
     cop $j64x j.dll bin j.dll
     ;;
    j64avx512)
     # x86_64
     cop $j64x jconsole.exe bin jconsole.exe
-    cop $j64x jamalgam.exe bin jamalgam.exe
     cop $j64x tsdll.dll bin tsdll.dll
     cop $j64x j.dll bin javx512.dll
     ;;
    j64avx2)
     # x86_64
     cop $j64x jconsole.exe bin jconsole.exe
-    cop $j64x jamalgam.exe bin jamalgam.exe
     cop $j64x tsdll.dll bin tsdll.dll
     cop $j64x j.dll bin javx2.dll
     ;;
    *)
     # x86_64
     cop $j64x jconsole.exe bin jconsole.exe
-    cop $j64x jamalgam.exe bin jamalgam.exe
     cop $j64x tsdll.dll bin tsdll.dll
     cop $j64x j.dll bin j.dll
     ;;
@@ -158,42 +139,36 @@ case "$jplatform" in
    j32)
     # x86
     cop $j64x jconsole bin32 jconsole
-    cop $j64x jamalgam bin32 jamalgam
     cop $j64x libtsdll.so bin32 libtsdll.so
     cop $j64x libj.so bin32 libj.so
     ;;
    j32arm)
     # arm32
     cop $j64x jconsole bin32 jconsole
-    cop $j64x jamalgam bin32 jamalgam
     cop $j64x libtsdll.so bin32 libtsdll.so
     cop $j64x libj.so bin32 libj.so
     ;;
    j64arm)
     # arm64
     cop $j64x jconsole bin jconsole
-    cop $j64x jamalgam bin jamalgam
     cop $j64x libtsdll.so bin libtsdll.so
     cop $j64x libj.so bin libj.so
     ;;
    j64avx512)
     # x86_64
     cop $j64x jconsole bin jconsole
-    cop $j64x jamalgam bin jamalgam
     cop $j64x libtsdll.so bin libtsdll.so
     cop $j64x libj.so bin libjavx512.so
     ;;
    j64avx2)
     # x86_64
     cop $j64x jconsole bin jconsole
-    cop $j64x jamalgam bin jamalgam
     cop $j64x libtsdll.so bin libtsdll.so
     cop $j64x libj.so bin libjavx2.so
     ;;
    *)
     # x86_64
     cop $j64x jconsole bin jconsole
-    cop $j64x jamalgam bin jamalgam
     cop $j64x libtsdll.so bin libtsdll.so
     cop $j64x libj.so bin libj.so
     ;;

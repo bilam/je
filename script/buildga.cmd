@@ -143,25 +143,6 @@ nmake -f ..\makemsvc\jdll\makefile.win jplatform=windows j64x=j64arm
 IF %ERRORLEVEL% NEQ 0 EXIT /b %ERRORLEVEL%
 :L03C
 
-GOTO L05C
-
-IF "%~1"=="x86" GOTO L05A
-IF "%~1"=="arm64" GOTO L05B
-IF "%~1" NEQ "x64" EXIT /b 1
-nmake -f ..\makemsvc\jamalgam\makefile.win jplatform=windows j64x=j64 clean
-nmake -f ..\makemsvc\jamalgam\makefile.win jplatform=windows j64x=j64
-IF %ERRORLEVEL% NEQ 0 EXIT /b %ERRORLEVEL%
-GOTO L05C
-:L05A
-nmake -f ..\makemsvc\jamalgam\makefile.win jplatform=windows j64x=j32 jclean
-nmake -f ..\makemsvc\jamalgam\makefile.win jplatform=windows j64x=j32
-IF %ERRORLEVEL% NEQ 0 EXIT /b %ERRORLEVEL%
-GOTO L05C
-:L05B
-nmake -f ..\makemsvc\jamalgam\makefile.win jplatform=windows j64x=j64arm clean
-nmake -f ..\makemsvc\jamalgam\makefile.win jplatform=windows j64x=j64arm
-IF %ERRORLEVEL% NEQ 0 EXIT /b %ERRORLEVEL%
-:L05C
 
 cd ..
 IF "%~1"=="x86" GOTO L06A
@@ -169,7 +150,6 @@ IF "%~1"=="arm64" GOTO L06B
 IF "%~1" NEQ "x64" EXIT /b 1
 copy bin\windows\j64\jconsole.exe %B%
 copy bin\windows\j64\*.dll %B%
-@rem copy bin\windows\j64\jamalgam.exe %B%
 IF "%USE_EMU_AVX%"=="0" GOTO L06C
 IF "%USE_PYXES%"=="0" GOTO L06C
 @rem copy bin\windows\j64avx512\j.dll %B%\javx512.dll
@@ -178,10 +158,8 @@ GOTO L06C
 :L06A
 copy bin\windows\j32\jconsole.exe %C%
 copy bin\windows\j32\*.dll %C%
-@rem copy bin\windows\j32\jamalgam.exe %C%
 GOTO L06C
 :L06B
 copy bin\windows\j64arm\jconsole.exe %B%
 copy bin\windows\j64arm\*.dll %B%
-@rem copy bin\windows\j64arm\jamalgam.exe %B%
 :L06C

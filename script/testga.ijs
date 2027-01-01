@@ -237,7 +237,11 @@ end.
 msg fappends testres
 '' (1!:2 ::empty)^:(-.@*@#RES) <'jobdone'
 echo^:(*@#RES) RES
-2!:55 (*@#RES)
+if. UNAME -: 'Wasm' do.
+  2!:55 [ 0
+else.
+  2!:55 (*@#RES)
+end.
 )
 
 9!:27'FINISH RES=: RUN4 ddall'

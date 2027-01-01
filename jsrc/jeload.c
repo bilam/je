@@ -194,7 +194,7 @@ void* jehjdll(){return hjdll;}
 // load JE, Jinit, getprocaddresses, JSM
 JST* jeload(void* callbacks)
 {
-#if defined(JAMALGAM)
+#if defined(JESTATIC)
  jt=JInit();
  if(!jt) return 0;
  JSM(jt,callbacks);
@@ -275,7 +275,7 @@ void jepath(char* arg,char* lib)
  *(wcsrchr(wpath, '\\')) = 0;
  WideCharToMultiByte(CP_UTF8,0,wpath,1+(int)wcslen(wpath),path,PLEN,0,0);
  strcpy(libpathj,path);
-#elif defined(ANDROID) && !defined(JAMALGAM)
+#elif defined(ANDROID) && !defined(JESTATIC)
  char pkg[100];
  if(strstr(jversion,"beta")) strcpy(pkg,AndroidPackageBeta); else strcpy(pkg,AndroidPackage);
  strcpy(path,"/data/data/");
@@ -384,7 +384,7 @@ void jepath(char* arg,char* lib)
  snk=path+strlen(path)-1;
  if('/'==*snk) *snk=0;
 #endif
-#if defined(ANDROID) && !defined(JAMALGAM)
+#if defined(ANDROID) && !defined(JESTATIC)
  strcpy(tmp,pathdll);
 #else
  strcpy(tmp,path);
@@ -394,7 +394,7 @@ void jepath(char* arg,char* lib)
  strcat(pathdll,filesepx);
  strcat(pathdll,JDLLNAME);
  strcat(pathdll,JDLLEXT);
-#if defined(ANDROID) && !defined(JAMALGAM)
+#if defined(ANDROID) && !defined(JESTATIC)
  if(stat(pathdll,&st))strcpy(pathdll,tmp);
 #endif
 #if !defined(_WIN32) && !defined(ANDROID) && !defined(__wasm__) && !defined(TARGET_IOS) // FHS ?
@@ -452,7 +452,7 @@ void jepath(char* arg,char* lib)
 #else
 	 char *p1;
 	 if((p1=strrchr(pathdll,filesep))){strcpy(libpathj,pathdll);libpathj[p1-pathdll]=0;}
-#if defined(ANDROID) && defined(JAMALGAM)
+#if defined(ANDROID) && defined(JESTATIC)
  strcpy(install,path);
  if(p1=strrchr(install,filesep))*p1=0;
  setenv("HOME",install,1);
@@ -533,7 +533,7 @@ int jefirst(int type,char* arg)
 	strcat(input,"[UNAME_z_=:'Android'");
 #if 0
 	strcat(input,"[INSTALLROOT_z_=:'");
-#if defined(JAMALGAM)
+#if defined(JESTATIC)
 	strcpy(install,path);
 	if((p1=strrchr(install,filesep)))*p1=0;
 	strcat(input,install);

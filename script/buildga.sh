@@ -196,7 +196,6 @@ if [ "$1" = "android" ]; then
  ndk-build
  cp obj/local/armeabi-v7a/libj.a libs/armeabi-v7a/. || true
  cp obj/local/arm64-v8a/libj.a libs/arm64-v8a/. || true
- cp obj/local/x86/libj.a libs/x86/. || true
  cp obj/local/x86_64/libj.a libs/x86_64/. || true
  zip -r ../androidlibs.zip libs
  cd ..
@@ -214,12 +213,12 @@ if [ "$1" = "wasm" ]; then
  ./clean.sh
  USE_WASM=1 jplatform=wasm j64x=j$MBIT ./build_libj.sh
  ./clean.sh
- USE_WASM=1 jplatform=wasm j64x=j$MBIT ./build_jamalgam.sh
+ USE_WASM=1 jplatform=wasm j64x=j$MBIT ./build_jconsole.sh
  cd ..
  cp bin/$dest/j$MBIT/* $D
  find $D -type d -exec chmod 755 {} \;
  find $D -type f -exec chmod 644 {} \;
- find $D \( -name 'jconsole' -o -name 'jamalgam' \) -type f -exec chmod 755 {} \;
+ find $D -name 'jconsole' -type f -exec chmod 755 {} \;
  rm -f $D/profile.ijs
  cp $D/* j$MBIT
  ls -l j$MBIT
@@ -345,14 +344,14 @@ fi
 if [ -d $B ]; then
  find $B -type d -exec chmod 755 {} \;
  find $B -type f -exec chmod 644 {} \;
- find $B \( -name 'jconsole' -o -name 'jamalgam' \) -type f -exec chmod 755 {} \;
+ find $B -name 'jconsole' -type f -exec chmod 755 {} \;
  ls -l $B
 fi
 
 if [ -d $C ]; then
  find $C -type d -exec chmod 755 {} \;
  find $C -type f -exec chmod 644 {} \;
- find $C \( -name 'jconsole' -o -name 'jamalgam' \) -type f -exec chmod 755 {} \;
+ find $C -name 'jconsole' -type f -exec chmod 755 {} \;
  ls -l $C
 fi
 

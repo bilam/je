@@ -84,7 +84,7 @@
 #define INLINE __inline__ __attribute__((__always_inline__,__gnu_inline__))
 #endif
 
-#if !defined(_JDLL) && !defined(JAMALGAM)
+#if !defined(_JDLL) && !defined(JESTATIC)
 #undef C_AVX512
 #undef C_AVX2
 #undef EMU_AVX2
@@ -154,7 +154,7 @@
 #undef EMU_AVX2
 #define EMU_AVX2 0
 #elif defined(__SSE2__) && (defined(__x86_64__)||defined(__wasm64__))
-#if EMU_AVX2 && (defined(_JDLL) || defined(JAMALGAM))
+#if EMU_AVX2 && (defined(_JDLL) || defined(JESTATIC))
 #include <stdint.h>
 #include <string.h>
 #include "avxintrin-emu.h"
@@ -178,7 +178,7 @@
 #endif //__SSE2__
 
 #if defined(__aarch64__)||defined(_M_ARM64)
-#if EMU_AVX2 && (defined(_JDLL) || defined(JAMALGAM))
+#if EMU_AVX2 && (defined(_JDLL) || defined(JESTATIC))
 #undef SSE2NEON_SUPPRESS_WARNINGS
 #define SSE2NEON_SUPPRESS_WARNINGS
 #include <stdint.h>
@@ -2469,7 +2469,7 @@ if(unlikely(!_mm256_testz_pd(sgnbit,mantis0))){  /* if mantissa exactly 0, must 
 #include "jtype.h"
 #include "m.h"
 #include "jt.h"
-#if defined(_JDLL) || defined(JAMALGAM)
+#if defined(_JDLL) || defined(JESTATIC)
 #include "ja.h"
 #include "jc.h"
 #include "jerr.h"
@@ -2501,7 +2501,7 @@ typedef I AHDRSFN(I d,I n,I m,void* RESTRICTI x,void* RESTRICTI z,J jt);
 #define HDR1JERRNAN I rc=jt->jerr; rc=NANTEST?EVNAN:rc; jt->jerr=0; R rc?rc:EVOK;   // translate no error to no-error value
 
 #include "jlib.h"
-#if defined(_JDLL)||defined(JAMALGAM)
+#if defined(_JDLL)||defined(JESTATIC)
 #include "mt.h"
 #include "je.h"
 #include "va.h"

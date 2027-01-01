@@ -9,8 +9,8 @@ OBJS=  \
 %.o: %.c
 	$(CC) -c -o $@ $< $(CFLAGS)
 
-$(ODIR)/$(TARGET) : $(OBJS) $(OBJSLN) $(BACKTRACE_OBJS) $(LIBJRES)
-	$(CC) -o $@ $(OBJS) $(OBJSLN) $(BACKTRACE_OBJS) $(LIBJRES) $(LDFLAGS)
+$(ODIR)/$(TARGET) : $(OBJS) $(OBJSLN) $(BACKTRACE_OBJS) $(LIBJRES) $(LIBJ)
+	$(CC) -o $@ $(OBJS) $(OBJSLN) $(BACKTRACE_OBJS) $(LIBJRES) $(LIBJ) $(LDFLAGS)
 
 %.res: %.rc
 	$(WINDRES) -l 0x409 -D _USING_V110_SDK71_ -r -O COFF -o $@ $^

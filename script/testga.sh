@@ -135,7 +135,7 @@ else
  ls -l $C
  cd $C
 fi
- node jamalgam.js
+ node jconsole.js script/testga.ijs
  cd -
  exit $?
 fi

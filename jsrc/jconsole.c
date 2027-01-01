@@ -359,7 +359,7 @@ int __attribute__((used)) main(int argc, char* argv[])    /* EMSCRIPTEN_KEEPALIV
   }
 #endif
 
-#ifdef JAMALGAM
+#ifdef JESTATIC
 #ifdef _WIN32
  extern int attach_process();
  attach_process();
@@ -411,11 +411,7 @@ int __attribute__((used)) main(int argc, char* argv[])    /* EMSCRIPTEN_KEEPALIV
   jefree();
   return r;
  }
-#if !defined(TESTS)
  if(!runjscript)while(1){r=jedo((char*)Jinput(jt,(forceprmpt||_isatty(_fileno(stdin)))?(C*)"   ":(C*)""));}
-#else
- r=jedo((char*)"RUN4 ddall[ECHOFILENAME=:1[(0!:0)<'test/tsu.ijs'");
-#endif
  jefree();
 #if !(defined(ANDROID)||defined(_WIN32))
  if(loc)freelocale(loc);

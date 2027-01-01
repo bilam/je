@@ -895,7 +895,7 @@ void getsopath(char* path){
  strcpy(path,"/");
 #else
  *path=0;  // stays empty if the folder cannot be found
-#if !defined(JAMALGAM)  // if J is linked into a program then leave path empty (dladdr would give argv[0])
+#if !defined(JESTATIC)  // if J is linked into a program then leave path empty (dladdr would give argv[0])
  // find the J library's folder from the file that contains this function
  Dl_info info; const char *f,*p1;
  if(dladdr((void*)getsopath,&info)&&(f=info.dli_fname)&&(p1=strrchr(f,filesep))){
@@ -903,7 +903,7 @@ void getsopath(char* path){
   if(*f!=filesep&&getcwd(path,PATH_MAX)){c=strlen(path); path[c++]=filesep;} // f relative, so put the current folder in front
   if(c+n<PATH_MAX){memcpy(path+c,f,n); path[c+n]=0;}else *path=0;  // append the folder part of f
  }
-#endif  // !defined(JAMALGAM)
+#endif  // !defined(JESTATIC)
 #endif
 // fprintf(stdout,"sopath: %s\n", path);
 }
