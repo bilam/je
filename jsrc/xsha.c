@@ -116,6 +116,7 @@ DF2(jtshasum2){DF12IP;
   case 5: {
     UC md[64],dh[2*64];
     SHA512(v, n, md);
+    fprintf(stderr,"SHA512 md: "); for(I i=0;i<64;i++) fprintf(stderr,"%02x",md[i]); fprintf(stderr,"\n"); fflush(stderr);
     z = (s<0)?str(64, md):str(2*64, tohex(dh,md,64));
   }
   break;

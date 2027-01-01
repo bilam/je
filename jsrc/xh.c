@@ -15,6 +15,8 @@
 #include <unistd.h>
 #ifndef ANDROID
 #include <spawn.h>
+#else
+#include <errno.h>
 #endif
 #include <fcntl.h>
 #endif
@@ -129,10 +131,13 @@ DF1(jthost){DF12IP;A z;
  strcpy(fn,"/tmp");
 #endif
  strcat(fn,"/tmp.XXXXXX");
- {int fd=mkstemp(fn); close(fd);}
+ int fd_dbg=mkstemp(fn); int mk_err=(fd_dbg<0)?errno:0; if(fd_dbg>=0) close(fd_dbg);
 #if defined(ANDROID) || (defined(__APPLE__) && !defined(TARGET_IOS))
 /* no posix_spawn */
- b=!system(s);
+ errno=0; int sys_rc=system(s); int sys_err=errno; b=!sys_rc;
+#if defined(ANDROID)
+ if(!b){fprintf(stderr,"jthost fail: fd=%d mk_err=%d sys_rc=%d sys_err=%d fn=%s cmd=%s\n",fd_dbg,mk_err,sys_rc,sys_err,fn,s); fflush(stderr);}
+#endif
 #else
 // system() is deprecated
  extern char **environ;
