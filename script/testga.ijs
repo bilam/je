@@ -5,7 +5,6 @@ GITHUBCI=: 'true'-:2!:5'GITHUB_ACTIONS'
 1!:55 ::empty <'jobdone'
 testpath=: (1!:43''),'/test/'
 0!:0 <testpath,'tsu.ijs'
-ddall=: 390}.ddall
 
 0!:_1`1:@.(GITHUBCI) '?'   NB. skip if not github action
 NB. load'pacman'
