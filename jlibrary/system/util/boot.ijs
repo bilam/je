@@ -67,7 +67,7 @@ elseif. IFJA do.
   r=. r,LF,'J Android: ',wd'version'
 end.
 if. UNAME-:'Android' do.
-  arch=. LF-.~ 2!:0'getprop ro.product.cpu.abi'
+  arch=. LF-.~ (2!:0 :: 'armeabi-v7a'"_)'getprop ro.product.cpu.abi'
   if. IF64 < arch-:'arm64-v8a' do.
     arch=. 'armeabi-v7a'
   elseif. IF64 < arch-:'x86_64' do.
