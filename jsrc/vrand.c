@@ -648,7 +648,11 @@ F2(jtrollksub){F12IP;A z;I an,*av,k,m1,n,p,q,r,sh;UI m,mk,s,t,*u,x=jt->rngdata->
    }
    if(m<BIT8(50)){ 
     // If we can do the calculation in the floating-point unit, do.  2^50 max to avoid rounding up
+#if defined(ANDROID) && defined(__aarch64__)
+    DQ(n, u[i]=(I)(((unsigned __int128)NEXT*m)>>64); )
+#else
     D md=m*X64; DQ(n, u[i]=(I)(md*((D)(I)NEXT+(D)x63)); )   // avoid unsigned conversion, which requires conditional correction
+#endif
     goto exit;
    }
   }   // 32-bit or m>2^50 and not a power of 2, the slow way
@@ -845,7 +849,11 @@ DF2(jtdeal){DF12IP;A z;I at,j,k,m,n,wt,*zv;UI c,s,t,x=jt->rngdata->rngparms[jt->
   RZ(z=apvwr(n,0L,1L)); zv=AV(z);
   if(BW==64&&n<BIT8(50)){ 
    // If we can do the calculation in the floating-point unit, do
+#if defined(ANDROID) && defined(__aarch64__)
+   DO(m, j=i+(I)(((unsigned __int128)NEXT*c--)>>64); k=zv[i]; zv[i]=zv[j]; zv[j]=k;)
+#else
    D cd=c*X64; DO(m, j=i+(I)(cd*((D)(I)NEXT+(D)x63)); cd-=X64; k=zv[i]; zv[i]=zv[j]; zv[j]=k;)  // avoid unsigned conversion, which requires conditional correction
+#endif
   }else{
    GMOF2(c,x,s,sq); DO(m, if(s<GMOTHRESH)GMOF2(c,x,s,sq); t=NEXT; if(s)while(s<=t)t=NEXT; s-=sq; j=i+t%c--; k=zv[i]; zv[i]=zv[j]; zv[j]=k;);
   }
