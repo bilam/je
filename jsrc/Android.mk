@@ -23,7 +23,7 @@ ifeq ($(TARGET_ARCH),x86_64)
   LOCAL_CFLAGS += -fopenmp
   LOCAL_LDFLAGS += -fopenmp -static-openmp
 endif
-LOCAL_CFLAGS += -D_JDLL
+LOCAL_CFLAGS += -D_JDLL -g
 LOCAL_LDLIBS := -ldl -llog
 LOCAL_LDFLAGS += -Wl,-z,noexecstack
 

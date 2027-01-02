@@ -1,6 +1,6 @@
 # this file will be overrided by caller's Application.mk if any
-APP_OPTIM=release
-# APP_OPTIM=debug
+# APP_OPTIM=release
+APP_OPTIM=debug
 # APP_MODULES := jconsole-nopie libj libja jnative libtsdll netdefs-nopie hostdefs-nopie
 # APP_MODULES := jconsole libj libja jnative libtsdll netdefs hostdefs
 APP_MODULES := jconsole libj jnative libtsdll netdefs hostdefs

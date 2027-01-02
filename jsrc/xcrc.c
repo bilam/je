@@ -253,7 +253,7 @@ DF2(jtxxhash2){DF12IP;
   }
   break;
   default:
-    ASSERT(0,EVDOMAIN);
+    SEGFAULT;
   }
   R z;
 }

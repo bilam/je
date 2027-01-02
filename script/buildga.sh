@@ -193,7 +193,7 @@ if [ "$1" = "android" ]; then
  cd ../..
  rm -f androidlibs.zip
  cd android
- ndk-build
+ ndk-build NDK_DEBUG=1 APP_STRIP_MODE=none
  cp obj/local/armeabi-v7a/libj.a libs/armeabi-v7a/. || true
  cp obj/local/arm64-v8a/libj.a libs/arm64-v8a/. || true
  cp obj/local/x86_64/libj.a libs/x86_64/. || true
