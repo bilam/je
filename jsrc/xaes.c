@@ -22,7 +22,7 @@ int aes_ni(I decrypt,I mode,UC *key,I keyn,UC* iv,UC* out,I n);
 #if defined(__SSE2__)
 int aes_sse2(I decrypt,I mode,UC *key,I keyn,UC* iv,UC* out,I n);
 #endif
-#if defined(__aarch64__)
+#if defined(__aarch64__) && defined(__ARM_FEATURE_CRYPTO)
 int aes_arm(I decrypt,I mode,UC *key,I keyn,UC* iv,UC* out,I n);
 #endif
 
@@ -109,7 +109,7 @@ DF2(jtaes2){DF12IP;
 #endif
 #endif
 #else
-#if defined(__aarch64__)
+#if defined(__aarch64__) && defined(__ARM_FEATURE_CRYPTO)
   if(hwaes) {
     ASSERT(!aes_arm(decrypt,mode,key,keyn,iv,out,n),EVDOMAIN);
   } else {

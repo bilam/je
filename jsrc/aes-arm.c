@@ -3,7 +3,7 @@
 /*                                                                         */
 /* AES calculation arm64 hardware support                                  */
 
-#if defined(__aarch64__)
+#if defined(__aarch64__) && defined(__ARM_FEATURE_CRYPTO)
 
 #include <stdint.h>
 #include <string.h>
