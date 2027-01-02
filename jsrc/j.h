@@ -2833,7 +2833,7 @@ static INLINE void aligned_free(void *ptr) {
 #endif
 
 // Supported in architecture ARMv8.1 and later
-#if !defined(ANDROID) && (defined(__aarch64__) || defined(_M_ARM64))
+#if defined(__aarch64__) && defined(__ARM_FEATURE_CRC32)
   #define CRC32CW(crc, value) __asm__("crc32cw %w[c], %w[c], %w[v]":[c]"+r"(crc):[v]"r"(value))
   #define CRC32CX(crc, value) __asm__("crc32cx %w[c], %w[c], %x[v]":[c]"+r"(crc):[v]"r"(value))
   #define CRC32(crc,value)  ({ uint32_t crci=crc; CRC32CW(crci, value); crci; })
