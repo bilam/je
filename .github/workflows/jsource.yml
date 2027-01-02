@@ -1144,7 +1144,7 @@ jobs:
             adb shell "mkdir -p /data/local/tmp/script"
             adb push script/testga.ijs /data/local/tmp/script/.
             adb push test /data/local/tmp/
-            RC=0; for ABI in arm64; do echo "=== Testing Android ABI: $ABI ==="; adb shell "rm -rf /data/local/tmp/jlibrary /data/local/tmp/jobdone"; adb push /tmp/jlib-$ABI /data/local/tmp/jlibrary; adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"; adb shell "ls -l /data/local/tmp/jlibrary/bin"; adb logcat -c || true; adb shell "cd /data/local/tmp && GITHUB_ACTIONS=true TMPDIR=/data/local/tmp KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin timeout 1800 /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs < /dev/null" || { TRC=$?; echo "TEST FAILED ($ABI, rc=$TRC)"; adb logcat -d -b crash || true; RC=1; }; adb pull /data/local/tmp/jobdone ./jobdone-$ABI || true; done; ls -la ./jobdone-* || true; exit $RC
+            RC=0; for ABI in x86_64; do echo "=== Testing Android ABI: $ABI ==="; adb shell "rm -rf /data/local/tmp/jlibrary /data/local/tmp/jobdone"; adb push /tmp/jlib-$ABI /data/local/tmp/jlibrary; adb shell "chmod 755 /data/local/tmp/jlibrary/bin/jconsole"; adb shell "ls -l /data/local/tmp/jlibrary/bin"; adb logcat -c || true; adb shell "cd /data/local/tmp && GITHUB_ACTIONS=true TMPDIR=/data/local/tmp KMP_AFFINITY=disabled LC_ALL=C LD_LIBRARY_PATH=/data/local/tmp/jlibrary/bin timeout 1800 /data/local/tmp/jlibrary/bin/jconsole -lib libj.so script/testga.ijs < /dev/null" || { TRC=$?; echo "TEST FAILED ($ABI, rc=$TRC)"; adb logcat -d -b crash || true; RC=1; }; adb pull /data/local/tmp/jobdone ./jobdone-$ABI || true; done; ls -la ./jobdone-* || true; exit $RC
 
 
       - name: Copy Test (android)
