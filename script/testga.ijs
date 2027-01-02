@@ -1,12 +1,10 @@
 (9!:14'') 1!:2 [2
-echo 'PROBE 1 (start): ', (128!:6) 'abc'
 
 GITHUBCI=: 'true'-:2!:5'GITHUB_ACTIONS'
 
 1!:55 ::empty <'jobdone'
 testpath=: (1!:43''),'/test/'
 0!:0 <testpath,'tsu.ijs'
-echo 'PROBE 2 (after tsu): ', (128!:6) 'abc'
 
 0!:_1`1:@.(GITHUBCI) '?'   NB. skip if not github action
 NB. load'pacman'
@@ -48,19 +46,16 @@ try. echo 22 T. 0;n catch. echo 'set affinity error' end.
 try. echo 22 T. 0 catch. echo 'get affinity error' end.
 ''
 )
-echo 'PROBE 3 (after affinity): ', (128!:6) 'abc'
 
 NB. base64 failed on avx512?
 echo 3!:10 'f'
 echo 'Zg==' -: 3!:10 'f'
 exit^:('Zg==' -.@-: 3!:10 'f') 1
-echo 'PROBE 4 (after base64): ', (128!:6) 'abc'
 
 NB. lone surrogate failed on avx512?
 echo a. i. ":7 u: 16bd800 + i.8
 echo 237 160 128 237 160 129 237 160 130 237 160 131 237 160 132 237 160 133 237 160 134 237 160 135-:a.i.":7 u: 16bd800 + i.8
 exit^:(237 160 128 237 160 129 237 160 130 237 160 131 237 160 132 237 160 133 237 160 134 237 160 135 -.@-:a.i.":7 u: 16bd800 + i.8) 1
-echo 'PROBE 5 (after surrogate): ', (128!:6) 'abc'
 
 NB. this crash on OpenBSD v7.6
 echo '(128!:6)   ', (128!:6) 'abc'

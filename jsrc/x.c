@@ -464,12 +464,6 @@ F2(jtforeign){F12IP;I p,q;A z;
   fdefallo(z);  // allocate the block
   fdeffillall(z,0,CIBEAM,VERB, jtwd,jtvalenceerr, 0,0,0L,VNONAME+VNOSELF, 1L,RMAX,RMAX,fffv->localuse.lu1.foreignmn[0]=p,fffv->localuse.lu1.foreignmn[1]=q);
  }
-#if defined(ANDROID)
- if(p==128 && (q==6 || q==15)){
-  fprintf(stderr,"jtforeign p=%lld q=%lld z=%p mn=(%d,%d) fn=(%p,%p)\n",(long long)p,(long long)q,(void*)z,(int)FAV(z)->localuse.lu1.foreignmn[0],(int)FAV(z)->localuse.lu1.foreignmn[1],(void*)FAV(z)->valencefns[0],(void*)FAV(z)->valencefns[1]);
-  fflush(stderr);
- }
-#endif
  RETF(z);  // return the block we found
 }
 

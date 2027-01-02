@@ -936,7 +936,7 @@ ASSERT(0,EVNONCE)
   ASSERT(pthread_getaffinity_np(pthread_self(),cpusetsize,&cpuset)==0,EVFACE)  // fetch current affinity for return
 #endif
 #if defined(ANDROID)
-  if(acoremask)ASSERT(sched_getaffinity(pthread_gettid_np(pthread_self()),AN(acoremask)<<bplg(AT(acoremask)),(cpu_set_t*)IAV(acoremask))==0,EVFACE)  // set new coremask if requested
+  if(acoremask)ASSERT(sched_setaffinity(pthread_gettid_np(pthread_self()),AN(acoremask)<<bplg(AT(acoremask)),(cpu_set_t*)IAV(acoremask))==0,EVFACE)  // set new coremask if requested
 #else
   if(acoremask)ASSERT(pthread_setaffinity_np(pthread_self(),AN(acoremask)<<bplg(AT(acoremask)),(cpu_set_t*)IAV(acoremask))==0,EVFACE)  // set new coremask if requested
 #endif
