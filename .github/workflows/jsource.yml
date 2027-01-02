@@ -1129,7 +1129,7 @@ jobs:
       - name: Boot Android API 30 x86_64 emulator & run x86_64 + arm64-v8a + armeabi-v7a via adb
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 34
           arch: x86_64
           target: google_apis
           cores: 4
